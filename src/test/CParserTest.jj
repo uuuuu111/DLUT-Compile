@@ -1,0 +1,52 @@
+options {
+    OUTPUT_LANGUAGE = "c";
+    OUTPUT_DIRECTORY = "build";
+}
+
+PARSER_BEGIN(CParserTest)
+
+#include <stdio.h>
+#include "Token.h"
+#include "CharStream.h"  // Ensure CharStream.h is in your build directory
+#include "ErrorHandler.h"
+
+void parse_test() {
+    System.out.println("Parsing started");
+    program();
+}
+
+PARSER_END(CParserTest)
+
+void program() : {}
+{
+    declaration_list() 
+}
+
+void declaration_list() : {}
+{
+    declaration() { declaration_list(); }
+    | /* empty */
+}
+
+void declaration() : {}
+{
+    type_specifier declarator() { printf("Declaration parsed\n"); }
+}
+
+void type_specifier() : {}
+{
+    "int" | "float" | "char"
+}
+
+void declarator() : {}
+{
+    IDENTIFIER
+}
+
+TOKEN :
+{
+    < IDENTIFIER :  (<LETTER>)+ >
+    | <NUMBER :  (<DIGIT>)+ >
+    | <LETTER : ['a'-'z', 'A'-'Z'] >
+    | <DIGIT : ['0'-'9'] >
+}

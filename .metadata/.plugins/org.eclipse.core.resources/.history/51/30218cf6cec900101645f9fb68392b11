@@ -1,0 +1,196 @@
+package org.javacc.parser;
+
+import org.javacc.utils.OutputFileGenerator;
+import org.javacc.utils.OptionInfo;
+import java.io.File;
+import java.io.PrintWriter;
+import java.util.HashMap;
+import java.util.Map;
+
+public class ParseGenC {
+
+    /** 入口 */
+    public void start() {
+        try {
+            generateParserFiles();
+        } catch (Exception e) {
+            JavaCCErrors.fatal("C Parser generation failed: " + e.getMessage());
+        }
+    }
+
+    /** 生成 Parser.c + Parser.h */
+    private void generateParserFiles() throws Exception {
+
+        File outDir = Options.getOutputDirectory();
+
+        // --------------------
+        // 生成 Parser.h
+        // --------------------
+        File parserHeader = new File(outDir, "Parser.h");
+        PrintWriter pwHeader = new PrintWriter(parserHeader);
+
+        pwHeader.println("#ifndef PARSER_H");
+        pwHeader.println("#define PARSER_H");
+        pwHeader.println();
+        pwHeader.println("#include \"TokenManager.h\"");
+        pwHeader.println("void initParser();");
+        pwHeader.println("void Start();   // 主入口");
+        pwHeader.println();
+        pwHeader.println("#endif");
+        pwHeader.close();
+
+        // --------------------
+        // 生成 Parser.c
+        // --------------------
+        File parserC = new File(outDir, "Parser.c");
+        PrintWriter pw = new PrintWriter(parserC);
+
+        pw.println("#include <stdio.h>");
+        pw.println("#include <stdlib.h>");
+        pw.println("#include \"Parser.h\"");
+        pw.println("#include \"TokenManager.h\"");
+        pw.println();
+
+        // 当前 Token
+        pw.println("static Token* currentToken = NULL;");
+        pw.println();
+
+        pw.println("void initParser() {");
+        pw.println("    currentToken = getNextToken();");
+        pw.println("}");
+        pw.println();
+
+        // match 函数
+        pw.println("void match(int kind) {");
+        pw.println("    if (currentToken->kind == kind) {");
+        pw.println("        currentToken = getNextToken();");
+        pw.println("        return;");
+        pw.println("    }");
+        pw.println("    fprintf(stderr, \"Parse error: expected %d but got %d\\n\", kind, currentToken->kind);");
+        pw.println("    exit(1);");
+        pw.println("}");
+        pw.println();
+
+        // -------------------------------
+        // 从 JavaCC 语法生成 C 函数
+        // -------------------------------
+        generateProductions(pw);
+
+        pw.close();
+    }
+
+    /** 把 JavaCC 中的产生式转换为 C 函数 */
+    private Iterable<NormalProduction> getProductions() {
+        if (JavaCCGlobals.bnfproductions != null)
+            return JavaCCGlobals.bnfproductions;
+        if (JavaCCGlobals.production_table != null)
+            return JavaCCGlobals.production_table.values();
+        throw new RuntimeException("No production list found in JavaCCGlobals. Unsupported version.");
+    }
+    private void generateProductions(PrintWriter pw) {
+        for (NormalProduction prod : getProductions()) {
+            if (prod instanceof BNFProduction) {
+                dumpBNF((BNFProduction) prod, pw);
+            }
+        }
+    }
+
+    /** 生成单个产生式对应的 C 函数 */
+    private void dumpBNF(BNFProduction p, PrintWriter pw) {
+        String name = p.getLhs();
+        Expansion expansion = p.getExpansion();
+
+        pw.println();
+        pw.println("/** Production: " + name + " */");
+        pw.println("void " + name + "() {");
+
+        dumpExpansion(expansion, pw, 4);
+
+        pw.println("}");
+        pw.println();
+    }
+
+    /** 将递归下降结构展开为 C 代码（最小可运行版本） */
+    private void dumpExpansion(Object unit2, PrintWriter pw, int indent) {
+
+        String sp = " ".repeat(indent);
+
+        if (unit2 instanceof RegularExpression) {
+            RegularExpression re = (RegularExpression) unit2;
+            pw.println(sp + "match(" + re.ordinal + ");");
+            return;
+        }
+
+        if (unit2 instanceof RSequence) {
+            RSequence seq = (RSequence) unit2;
+            for (Object unit : seq.units) {
+                dumpExpansion(unit, pw, indent);
+            }
+            return;
+        }
+
+        if (unit2 instanceof RChoice) {
+            RChoice rc = (RChoice) unit2;
+            pw.println(sp + "/* Choice */");
+            pw.println(sp + "switch(currentToken->kind) {");
+
+            for (Expansion choice : rc.getChoices()) {
+
+                List<Integer> laList = choice.getLookaheadTokens();
+                int la = laList.isEmpty() ? -1 : laList.get(0);
+
+                pw.println(sp + "case " + la + ":");
+                dumpExpansion(choice, pw, indent + 4);
+                pw.println(sp + "    break;");
+            }
+
+
+            pw.println(sp + "default:");
+            pw.println(sp + "    fprintf(stderr, \"Unexpected token in choice: %d\\n\", currentToken->kind);");
+            pw.println(sp + "    exit(1);");
+            pw.println(sp + "}");
+            return;
+        }
+
+        // 重复结构（* 或 +）
+        if (unit2 instanceof RZeroOrMore) {
+            Expansion unit = ((RZeroOrMore) unit2).getExpansion();
+
+            int first = unit.getLookaheadTokens().get(0);
+            pw.println(sp + "while (currentToken->kind == " + first + ") {");
+            dumpExpansion(unit, pw, indent + 4);
+            pw.println(sp + "}");
+            return;
+        }
+
+        if (unit2 instanceof ROneOrMore) {
+            Expansion unit = ((ROneOrMore) unit2).getExpansion();
+            int first = unit.getLookaheadTokens().get(0);
+
+            pw.println(sp + "do {");
+            dumpExpansion(unit, pw, indent + 4);
+            pw.println(sp + "} while (currentToken->kind == " + first + ");");
+            return;
+        }
+
+        // Optional (?)
+        if (unit2 instanceof ROptional) {
+            Expansion unit = ((ROptional) unit2).getExpansion();
+            int first = unit.getLookaheadTokens().get(0);
+            pw.println(sp + "if (currentToken->kind == " + first + ") {");
+            dumpExpansion(unit, pw, indent + 4);
+            pw.println(sp + "}");
+            return;
+        }
+
+        // 对于非终结符（调用另一个产生式）
+        if (unit2 instanceof NonTerminal) {
+            NonTerminal nt = (NonTerminal) unit2;
+            pw.println(sp + nt.getName() + "();");
+            return;
+        }
+
+        // 其他情况（简化处理）
+        pw.println(sp + "/* Unsupported expansion type */");
+    }
+}

@@ -1,0 +1,27 @@
+#include "CParserTest.h"
+#include "TokenManager.h"
+#include "CharStream.h"
+#include <stdio.h>
+
+int main() {
+
+    // 从文件读取（你也可以写成读取字符串的 CharStream）
+    CharStream *stream = CharStream_new("input.txt");
+    TokenManager *tm = TokenManager_create(stream);
+    CParserTest *parser = CParserTest_create(tm);
+
+    printf("Parsing...\n");
+
+    int ok = CParserTest_parse_Expression(parser);
+
+    if (ok == 0)
+        printf("Parse OK!\n");
+    else
+        printf("Parse Error.\n");
+
+    CParserTest_destroy(parser);
+    TokenManager_destroy(tm);
+    CharStream_destroy(stream);
+
+    return 0;
+}

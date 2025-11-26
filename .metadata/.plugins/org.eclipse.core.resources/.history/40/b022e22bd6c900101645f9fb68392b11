@@ -1,0 +1,71 @@
+package org.javacc.parser;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ParseGenC extends ParseGen {
+
+    // 这里的构造函数可能继承自 ParseGen
+    public ParseGenC() {
+        super();
+    }
+
+    @Override
+    protected void genFunctionHeader(NonTerminal nt) throws IOException {
+        // 为每个非终结符生成 C 语言风格的解析函数头
+        String functionName = getCFunctionName(nt);
+        String functionSignature = String.format("int %s(Parser *p);", functionName);
+        writeToFile(functionSignature);
+    }
+
+    @Override
+    protected void genCallProduction(NonTerminal nt) throws IOException {
+        // 为非终结符调用生产式的代码生成
+        String functionName = getCFunctionName(nt);
+        String callStatement = String.format("if (%s(p)) return error;", functionName);
+        writeToFile(callStatement);
+    }
+
+    @Override
+    protected void genLookahead(Production prod, int lookahead) throws IOException {
+        // 生成 lookahead 的判断逻辑
+        String lookaheadCondition = String.format("if (lookahead() == %d) {", lookahead);
+        writeToFile(lookaheadCondition);
+    }
+
+    @Override
+    protected void genProductionRule(Production prod) throws IOException {
+        // 为每个语法规则生成 C 语言实现代码
+        String productionCode = generateProductionCode(prod);
+        writeToFile(productionCode);
+    }
+
+    // 生成 C 风格的函数名
+    private String getCFunctionName(NonTerminal nt) {
+        return "parse_" + nt.getName();  // 非终结符对应的函数名
+    }
+
+    // 写入 C 代码到文件
+    private void writeToFile(String code) throws IOException {
+        // 将生成的代码写入目标文件
+        // 这里可以用 OutputFile 类处理文件输出
+        OutputFile.writeLine(code);
+    }
+
+    // 生成具体的生产式代码
+    private String generateProductionCode(Production prod) {
+        StringBuilder code = new StringBuilder();
+
+        for (Symbol symbol : prod.getSymbols()) {
+            if (symbol instanceof NonTerminal) {
+                NonTerminal nt = (NonTerminal) symbol;
+                code.append(String.format("if (%s(p)) return error;", getCFunctionName(nt)));
+            } else if (symbol instanceof Terminal) {
+                Terminal t = (Terminal) symbol;
+                code.append(String.format("if (currentToken.kind != %s) return error;", t.getKind()));
+            }
+        }
+        return code.toString();
+    }
+}

@@ -1,0 +1,44 @@
+options {
+    STATIC = false;
+    LANGUAGE = "c";        // 使用你新加的 C 后端
+    LOOKAHEAD = 1;
+}
+
+PARSER_BEGIN(SimpleCalc)
+public class SimpleCalc {}
+PARSER_END(SimpleCalc)
+
+TOKEN :
+{
+    < PLUS: "+" >
+|   < MINUS: "-" >
+|   < MULT: "*" >
+|   < DIV : "/" >
+|   < NUMBER: ( ["0"-"9"] )+ >
+|   < WS: ([" ", "\t", "\n", "\r"])+ > : SKIP
+}
+
+void Start() :
+{}
+{
+    Expr() <EOF>
+}
+
+void Expr() :
+{}
+{
+    Term() ( ( <PLUS> | <MINUS> ) Term() )*
+}
+
+void Term() :
+{}
+{
+    Factor() ( ( <MULT> | <DIV> ) Factor() )*
+}
+
+void Factor() :
+{}
+{
+    <NUMBER>
+|   "(" Expr() ")"
+}

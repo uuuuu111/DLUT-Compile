@@ -1,0 +1,42 @@
+#ifndef CPARSERTEST_H
+#define CPARSERTEST_H
+#ifndef CPARSERTEST_H
+#define CPARSERTEST_H
+
+#include "CharStream.h"
+#include "Token.h"
+#include "TokenManager.h"
+#include "ErrorHandler.h"
+#include "CParserTestConstants.h"
+
+typedef struct JJCalls {
+    int        gen;
+    int        arg;
+    struct JJCalls *next;
+    Token     *first;
+} JJCalls;
+
+typedef struct CParserTest {
+    TokenManager *token_source;
+    CharStream   *jj_input_stream;
+    Token        *token;
+    Token        *jj_nt;
+    int           jj_ntk;
+    int           jj_gen;
+    int           hasError;
+    ErrorHandler *errorHandler;
+} CParserTest;
+
+CParserTest *CParserTest_create(TokenManager *tm);
+void CParserTest_destroy(CParserTest *ctx);
+void CParserTest_reinit(CParserTest *ctx, TokenManager *tm);
+
+Token *CParserTest_getNextToken(CParserTest *ctx);
+Token *CParserTest_getToken(CParserTest *ctx, int index);
+Token *CParserTest_jj_consume_token(CParserTest *ctx, int kind);
+
+int CParserTest_parse_Expression(CParserTest *ctx);
+int CParserTest_parse_Term(CParserTest *ctx);
+
+#endif /* CPARSERTEST_H */
+#endif

@@ -1,0 +1,179 @@
+#include "JavaCC.h"
+#include "CharStream.h"
+#include "Token.h"
+#include "TokenManager.h"
+#include "ErrorHandler.h"
+
+// 定义结构体 JJCalls
+struct JJCalls {
+    int gen;
+    int arg;
+    struct JJCalls* next;
+    Token* first;
+};
+
+// 定义分析器结构体
+struct Parser {
+    TokenManager* token_source;
+    CharStream* jj_input_stream;
+    Token* token;
+    Token* jj_nt;
+    int jj_ntk;
+    struct JJCalls jj_2_rtns[jj2index + 1];
+    int jj_gc;
+    Token* jj_scanpos;
+    Token* jj_lastpos;
+    int jj_la;
+    bool jj_lookingAhead;
+    bool jj_semLA;
+    int jj_gen;
+    int jj_la1[maskindex + 1];
+    ErrorHandler* errorHandler;
+    bool hasError;
+    int indent;
+    bool trace;
+};
+
+// 初始化解析器
+void Parser_Init(struct Parser* parser, TokenManager* tokenManager) {
+    parser->token_source = tokenManager;
+    parser->jj_input_stream = NULL;
+    parser->token = (Token*)malloc(sizeof(Token));
+    parser->jj_nt = NULL;
+    parser->jj_scanpos = parser->jj_lastpos = NULL;
+    parser->jj_gc = 0;
+    parser->jj_la = 0;
+    parser->jj_lookingAhead = false;
+    parser->jj_semLA = false;
+    parser->jj_gen = 0;
+    parser->trace = Options_getDebugParser();
+    parser->errorHandler = (ErrorHandler*)malloc(sizeof(ErrorHandler));
+    parser->hasError = false;
+    parser->indent = 0;
+
+    // 重新初始化 token manager
+    TokenManager_ReInit(tokenManager);
+}
+
+// 清理解析器
+void Parser_Clear(struct Parser* parser) {
+    if (parser->token_source) {
+        free(parser->token_source);
+    }
+    if (parser->token) {
+        free(parser->token);
+    }
+    if (parser->errorHandler) {
+        free(parser->errorHandler);
+    }
+}
+
+// 设置错误处理器
+void Parser_SetErrorHandler(struct Parser* parser, ErrorHandler* eh) {
+    if (parser->errorHandler) {
+        free(parser->errorHandler);
+    }
+    parser->errorHandler = eh;
+}
+
+// 跟踪 token 消耗
+void Parser_TraceToken(struct Parser* parser, Token* t, const char* where) {
+    if (parser->trace) {
+        for (int i = 0; i < parser->indent; i++) {
+            printf(" ");
+        }
+        printf("Consumed token: <kind: %d(%s), \"%s\"> at line %d column %d %s\n",
+               t->kind, addUnicodeEscapes(tokenImage[t->kind]), addUnicodeEscapes(t->image),
+               t->beginLine, t->beginColumn, where);
+    }
+}
+
+// 启用追踪
+void Parser_EnableTracing(struct Parser* parser) {
+    parser->trace = true;
+}
+
+// 禁用追踪
+void Parser_DisableTracing(struct Parser* parser) {
+    parser->trace = false;
+}
+
+// 处理错误 token
+void Parser_JJAddErrorToken(struct Parser* parser, int kind, int pos) {
+    // 处理错误 token 的逻辑
+}
+
+// 消耗 token
+void Parser_JJConsumeToken(struct Parser* parser, int kind) {
+    Token* oldToken;
+    if ((oldToken = parser->token)->next != NULL) {
+        parser->token = parser->token->next;
+    } else {
+        parser->token = parser->token->next = parser->token_source->getNextToken();
+    }
+    parser->jj_ntk = -1;
+
+    if (parser->token->kind == kind) {
+        // 继续处理
+    } else {
+        // 错误处理
+        parser->hasError = true;
+    }
+}
+
+// 执行下一个 token
+void Parser_GetNextToken(struct Parser* parser) {
+    if (parser->token->next != NULL) {
+        parser->token = parser->token->next;
+    } else {
+        parser->token = parser->token->next = parser->token_source->getNextToken();
+    }
+}
+
+// 获取指定的 token
+Token* Parser_GetToken(struct Parser* parser, int index) {
+    Token* t = parser->jj_lookingAhead ? parser->jj_scanpos : parser->token;
+    for (int i = 0; i < index; i++) {
+        if (t->next != NULL) {
+            t = t->next;
+        } else {
+            t = t->next = parser->token_source->getNextToken();
+        }
+    }
+    return t;
+}
+
+// 启用错误报告功能
+void Parser_EnableErrorReporting(struct Parser* parser) {
+    parser->hasError = true;
+}
+
+// 主函数
+int main() {
+    struct Parser parser;
+    TokenManager tokenManager;
+    
+    // 初始化 TokenManager 和 Parser
+    TokenManager_Init(&tokenManager);
+    Parser_Init(&parser, &tokenManager);
+    
+    // 设置错误处理器
+    ErrorHandler errorHandler;
+    Parser_SetErrorHandler(&parser, &errorHandler);
+
+    // 启用追踪
+    Parser_EnableTracing(&parser);
+    
+    // 处理 token
+    while (true) {
+        Parser_GetNextToken(&parser);
+        if (parser.hasError) {
+            break;
+        }
+    }
+    
+    // 清理资源
+    Parser_Clear(&parser);
+    
+    return 0;
+}

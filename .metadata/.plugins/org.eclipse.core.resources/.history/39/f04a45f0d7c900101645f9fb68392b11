@@ -1,0 +1,297 @@
+// Copyright 2025 Your Name.
+// C backend for JavaCC parser generator.
+
+package org.javacc.parser;
+
+import static org.javacc.parser.JavaCCGlobals.cu_from_insertion_point_2;
+import static org.javacc.parser.JavaCCGlobals.cu_name;
+import static org.javacc.parser.JavaCCGlobals.cu_to_insertion_point_2;
+import static org.javacc.parser.JavaCCGlobals.getFileExtension;
+import static org.javacc.parser.JavaCCGlobals.jjtreeGenerated;
+import static org.javacc.parser.JavaCCGlobals.lookaheadNeeded;
+import static org.javacc.parser.JavaCCGlobals.toolName;
+import static org.javacc.parser.JavaCCGlobals.toolNames;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * Generate a C-style parser (Parser.c / Parser.h).
+ *
+ * 目标：生成 C 语言风格解析器：
+ *   - 一个 parser context 结构体
+ *   - 一组 parse_XXX(ctx) 函数
+ *   - 使用 Token / TokenManager / CharStream 的 C 接口
+ *
+ * 这里只实现了一个简化版骨架，重点是演示如何扩展到 C 输出语言，
+ * 并避免你之前 ParseGenC 中的各种编译错误。
+ */
+public class ParseGenC extends ParseGen {
+
+    /**
+     * 主入口，由 Main 根据 OUTPUT_LANGUAGE=c 调用。
+     */
+    public void start() throws MetaParseException {
+        if (JavaCCErrors.get_error_count() != 0) {
+            throw new MetaParseException();
+        }
+        System.out.println(cu_name)
+
+        // 工具名（和 ParseGenCPP 一样）
+        List<String> tn = new ArrayList<String>(toolNames);
+        tn.add(toolName);
+
+        // 我们把 .c 视为 "main file"，.h 视为 "include file"
+        switchToStaticsFile(); // 不太用，保持和现有架构一致
+        switchToIncludeFile(); // 先生成头文件内容
+
+        generateHeaderFile();
+        generateParserStructAndPrototypes();
+        generateCSourceFile();
+
+        // 保存 C 源文件
+        saveOutput(
+            Options.getOutputDirectory()
+            + File.separator
+            + cu_name
+            + getFileExtension(Options.getOutputLanguage())
+        );
+    }
+
+    /**
+     * Reset 全局标志（和 ParseGenCPP 一样）
+     */
+    public static void reInit() {
+        lookaheadNeeded = false;
+    }
+
+    // ----------------------------------------------------------------------
+    // 1. 生成头文件（Parser.h）
+    // ----------------------------------------------------------------------
+
+    private void generateHeaderFile() {
+        // C 版头文件：假设你会把解析器放在 <cu_name>.c / <cu_name>.h 里
+        genCodeLine("#ifndef " + cu_name.toUpperCase() + "_H");
+        genCodeLine("#define " + cu_name.toUpperCase() + "_H");
+        genCodeLine("");
+        genCodeLine("#include \"CharStream.h\"");
+        genCodeLine("#include \"Token.h\"");
+        genCodeLine("#include \"TokenManager.h\"");
+        genCodeLine("#include \"ErrorHandler.h\"");
+        genCodeLine("#include \"" + cu_name + "Constants.h\"");
+        genCodeLine("");
+        if (jjtreeGenerated) {
+            genCodeLine("#include \"JJT" + cu_name + "State.h\"");
+            genCodeLine("#include \"" + cu_name + "Tree.h\"");
+            genCodeLine("");
+        }
+
+        // JJCalls 结构（参考 ParseGenCPP，但改为 C typedef）
+        genCodeLine("typedef struct JJCalls {");
+        genCodeLine("    int        gen;");
+        genCodeLine("    int        arg;");
+        genCodeLine("    struct JJCalls *next;");
+        genCodeLine("    Token     *first;");
+        genCodeLine("} JJCalls;");
+        genCodeLine("");
+
+        // Parser 上下文结构体（真正的 C 风格）
+        genCodeLine("typedef struct " + cu_name + " {");
+        genCodeLine("    TokenManager *token_source;");
+        genCodeLine("    CharStream   *jj_input_stream;");
+        genCodeLine("    Token        *token;");
+        genCodeLine("    Token        *jj_nt;");
+        genCodeLine("    int           jj_ntk;");
+        genCodeLine("    int           jj_gen;");
+        genCodeLine("    int           hasError;");
+        genCodeLine("    ErrorHandler *errorHandler;");
+
+        if (jjtreeGenerated) {
+            genCodeLine("    JJT" + cu_name + "State jjtree;");
+        }
+
+        // 简化：先不实现所有 lookahead / jj_2 / depthLimit 等复杂字段
+        genCodeLine("} " + cu_name + ";");
+        genCodeLine("");
+
+        // 对外 API：创建 / 销毁 / 复位
+        genCodeLine(cu_name + " *" + cu_name + "_create(TokenManager *tm);");
+        genCodeLine("void " + cu_name + "_destroy(" + cu_name + " *ctx);");
+        genCodeLine("void " + cu_name + "_reinit(" + cu_name + " *ctx, TokenManager *tm);");
+        genCodeLine("");
+
+        // Token 相关接口
+        genCodeLine("Token *" + cu_name + "_getNextToken(" + cu_name + " *ctx);");
+        genCodeLine("Token *" + cu_name + "_getToken(" + cu_name + " *ctx, int index);");
+        genCodeLine("Token *" + cu_name + "_jj_consume_token(" + cu_name + " *ctx, int kind);");
+        genCodeLine("");
+
+        // 为每个 BNF 产生一个 parse_XXX 原型
+        for (NormalProduction prod : JavaCCGlobals.bnfproductions) {
+            if (prod instanceof BNFProduction) {
+                String name = prod.getLhs();
+                genCodeLine("int " + cu_name + "_parse_" + name + "(" + cu_name + " *ctx);");
+            }
+        }
+
+        genCodeLine("");
+        genCodeLine("#endif /* " + cu_name.toUpperCase() + "_H */");
+    }
+
+    // ----------------------------------------------------------------------
+    // 2. 生成 C 源文件（Parser.c）的开头 + struct / 原型（为了对齐写入）
+    // ----------------------------------------------------------------------
+
+    private void generateParserStructAndPrototypes() {
+        // 这里我们不重复写 struct，只在 .c 顶部 include 头文件
+        switchToMainFile();
+        genCodeLine("#include <stdlib.h>");
+        genCodeLine("#include <stdio.h>");
+        genCodeLine("#include <string.h>");
+        genCodeLine("#include \"" + cu_name + ".h\"");
+        genCodeLine("");
+    }
+
+    // ----------------------------------------------------------------------
+    // 3. 生成 C 源文件主体：构造 / 释放 / token 函数 / 每个产生式的骨架
+    // ----------------------------------------------------------------------
+
+    private void generateCSourceFile() {
+        generateCtorAndInit();
+        generateTokenHelpers();
+        generateProductions();
+        generateParseErrorHelper();
+    }
+
+    // ---------------- 构造 / 销毁 / Reinit ----------------
+
+    private void generateCtorAndInit() {
+        // create
+        genCodeLine(cu_name + " *" + cu_name + "_create(TokenManager *tm) {");
+        genCodeLine("    " + cu_name + " *ctx = (" + cu_name + "*)malloc(sizeof(" + cu_name + "));");
+        genCodeLine("    if (!ctx) return NULL;");
+        genCodeLine("    memset(ctx, 0, sizeof(" + cu_name + "));");
+        genCodeLine("    " + cu_name + "_reinit(ctx, tm);");
+        genCodeLine("    return ctx;");
+        genCodeLine("}");
+        genCodeLine("");
+
+        // destroy
+        genCodeLine("void " + cu_name + "_destroy(" + cu_name + " *ctx) {");
+        genCodeLine("    if (!ctx) return;");
+        genCodeLine("    if (ctx->errorHandler) {");
+        genCodeLine("        free(ctx->errorHandler); // 假设 ErrorHandler 使用 malloc");
+        genCodeLine("    }");
+        genCodeLine("    // Token 链由 TokenManager/CharStream 管理，这里简化不做回收。");
+        genCodeLine("    free(ctx);");
+        genCodeLine("}");
+        genCodeLine("");
+
+        // reinit
+        genCodeLine("void " + cu_name + "_reinit(" + cu_name + " *ctx, TokenManager *tm) {");
+        genCodeLine("    if (!ctx) return;");
+        genCodeLine("    ctx->token_source = tm;");
+        genCodeLine("    ctx->jj_input_stream = NULL;  // 可选：从 tm 中获取");
+        genCodeLine("    ctx->token = (Token*)malloc(sizeof(Token));");
+        genCodeLine("    memset(ctx->token, 0, sizeof(Token));");
+        genCodeLine("    ctx->token->kind = 0;");
+        genCodeLine("    ctx->jj_nt = NULL;");
+        genCodeLine("    ctx->jj_ntk = -1;");
+        genCodeLine("    ctx->jj_gen = 0;");
+        genCodeLine("    ctx->hasError = 0;");
+        genCodeLine("    ctx->errorHandler = (ErrorHandler*)malloc(sizeof(ErrorHandler));");
+        genCodeLine("    // TODO: 初始化 ErrorHandler");
+        genCodeLine("    (void)ctx->errorHandler;");
+        if (jjtreeGenerated) {
+            genCodeLine("    // TODO: 初始化 jjtree 状态");
+        }
+        genCodeLine("}");
+        genCodeLine("");
+    }
+
+    // ---------------- Token 相关函数 ----------------
+
+    private void generateTokenHelpers() {
+        // getNextToken
+        genCodeLine("Token *" + cu_name + "_getNextToken(" + cu_name + " *ctx) {");
+        genCodeLine("    if (!ctx) return NULL;");
+        genCodeLine("    if (ctx->token->next != NULL) {");
+        genCodeLine("        ctx->token = ctx->token->next;");
+        genCodeLine("    } else {");
+        genCodeLine("        ctx->token->next = ctx->token_source->getNextToken(ctx->token_source);");
+        genCodeLine("        ctx->token = ctx->token->next;");
+        genCodeLine("    }");
+        genCodeLine("    ctx->jj_ntk = -1;");
+        genCodeLine("    ctx->jj_gen++;");
+        genCodeLine("    return ctx->token;");
+        genCodeLine("}");
+        genCodeLine("");
+
+        // getToken(i)
+        genCodeLine("Token *" + cu_name + "_getToken(" + cu_name + " *ctx, int index) {");
+        genCodeLine("    if (!ctx) return NULL;");
+        genCodeLine("    Token *t = ctx->token;");
+        genCodeLine("    for (int i = 0; i < index; i++) {");
+        genCodeLine("        if (t->next != NULL) t = t->next;");
+        genCodeLine("        else {");
+        genCodeLine("            t->next = ctx->token_source->getNextToken(ctx->token_source);");
+        genCodeLine("            t = t->next;");
+        genCodeLine("        }");
+        genCodeLine("    }");
+        genCodeLine("    return t;");
+        genCodeLine("}");
+        genCodeLine("");
+
+        // jj_consume_token(kind) —— 极简版
+        genCodeLine("Token *" + cu_name + "_jj_consume_token(" + cu_name + " *ctx, int kind) {");
+        genCodeLine("    if (!ctx) return NULL;");
+        genCodeLine("    Token *oldToken = ctx->token;");
+        genCodeLine("    if (ctx->token->next != NULL) ctx->token = ctx->token->next;");
+        genCodeLine("    else ctx->token = ctx->token->next = ctx->token_source->getNextToken(ctx->token_source);");
+        genCodeLine("    ctx->jj_ntk = -1;");
+        genCodeLine("    if (ctx->token->kind == kind) {");
+        genCodeLine("        ctx->jj_gen++;");
+        genCodeLine("        return ctx->token;");
+        genCodeLine("    }");
+        genCodeLine("    // 简化版错误处理：记录 hasError，并回退 token");
+        genCodeLine("    ctx->token = oldToken;");
+        genCodeLine("    ctx->hasError = 1;");
+        genCodeLine("    // TODO: 调用 ErrorHandler->handleUnexpectedToken");
+        genCodeLine("    return ctx->token;");
+        genCodeLine("}");
+        genCodeLine("");
+    }
+
+    // ---------------- 为每个产生式生成 C 函数骨架 ----------------
+
+    private void generateProductions() {
+        for (NormalProduction prod : JavaCCGlobals.bnfproductions) {
+            if (!(prod instanceof BNFProduction)) continue;
+            BNFProduction bnf = (BNFProduction) prod;
+            String name = bnf.getLhs();
+
+            genCodeLine("int " + cu_name + "_parse_" + name + "(" + cu_name + " *ctx) {");
+            genCodeLine("    if (!ctx) return -1;");
+            genCodeLine("    // TODO: 根据文法展开 Expansion，生成真正的递归下降 C 代码。");
+            genCodeLine("    // 当前为课程作业简化版：仅作为占位函数。");
+            genCodeLine("    // 你可以在这里使用 ctx 和 " + cu_name + "_jj_consume_token 来手动完成推导。");
+            genCodeLine("    return 0;");
+            genCodeLine("}");
+            genCodeLine("");
+        }
+    }
+
+    // ---------------- 简化版 parseError 辅助函数 ----------------
+
+    private void generateParseErrorHelper() {
+        genCodeLine("void " + cu_name + "_parseError(" + cu_name + " *ctx) {");
+        genCodeLine("    if (!ctx) return;");
+        genCodeLine("    Token *err = ctx->token;");
+        genCodeLine("    fprintf(stderr, \"Parse error after token kind=%d, image=%s\\n\",");
+        genCodeLine("            err->kind, err->image ? err->image : \"<null>\");");
+        genCodeLine("}");
+        genCodeLine("");
+    }
+}

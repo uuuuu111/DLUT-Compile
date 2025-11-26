@@ -1,0 +1,2961 @@
+/* CParser.cc */
+#include "CParser.hc"
+#include "TokenMgrError.h"
+  unsigned int jj_la1_0[] = {
+0x0,0x41400000,0x200000,0x41400000,0x84800000,0x200000,0x0,0x0,0x80000000,0x0,0x0,0x200000,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x80d1000,0x0,0x0,0x0,0x200000,0x0,0x200000,0x0,0x0,0x0,0x0,0x80d1000,0x0,0x0,0x0,0x80d1000,0x0,0x0,0x80d1000,0x0,0x381d1000,0x2000000,0x80d1000,0x3a1d1000,0x3a1d1000,0x10000000,0x80d1000,0x80d1000,0x80d1000,0x0,0x80d1000,0x20100000,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x80d1000,0x0,0x8000000,0x0,0x0,0x0,0xd1000,0x0,0xd1000,};
+  unsigned int jj_la1_1[] = {
+0x20100000,0x1001,0x20,0x1001,0x26cd2,0x20,0x100000,0x100000,0x10,0x4000000,0x8000000,0x20,0x4000000,0x20100000,0x30100000,0x100000,0x100000,0x4000000,0x8000000,0x0,0x20100000,0xa0000000,0x20100000,0x100000,0x80000000,0x20000000,0x20,0x0,0x20,0x4000000,0xa0000000,0x4000000,0x4000000,0x21100000,0xa0000000,0x0,0xa0000000,0x20100000,0xa0000000,0xa0000000,0x20100000,0xa0000000,0x219d800c,0x100200,0x20100000,0x219d820c,0x219d820c,0x40000,0x20100000,0x20100000,0x20100000,0x90004,0x20100000,0x8008,0x4000000,0x8000000,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x20100000,0x20000000,0x0,0x0,0xa0000000,0xa0000000,0x20100000,0x4000000,0x0,};
+  unsigned int jj_la1_2[] = {
+0x2,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x2,0x2,0x0,0x0,0x0,0x0,0x2,0x0,0x0,0x98040002,0x0,0x0,0x0,0x0,0x2,0x0,0x0,0x2,0x0,0x0,0x98040002,0x2,0x2,0x2,0x98040002,0x0,0x0,0x98040002,0x0,0x98040002,0x0,0x98040002,0x98040002,0x98040002,0x0,0x98040002,0x98040002,0x98040002,0x0,0x98040002,0x0,0x0,0x1ff8,0x2000,0x4000,0x8000,0x10000,0x20000,0x40000,0x180000,0x180000,0x1e00000,0x1e00000,0x6000000,0x6000000,0x18000000,0x18000000,0x60000002,0x60000002,0x98040002,0x0,0x98040002,0x18040002,0x80000000,0x80000000,0x0,0x0,0x0,};
+  unsigned int jj_la1_3[] = {
+0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x7,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x7,0x0,0x0,0x0,0x7,0x0,0x0,0x7,0x0,0x7,0x0,0x7,0x7,0x7,0x0,0x7,0x7,0x7,0x0,0x7,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x7,0x0,0x7,0x6,0x19,0x19,0x0,0x0,0x0,};
+
+  /** Constructor with user supplied TokenManager. */
+
+
+
+
+void CParser::TranslationUnit() {
+    if (!hasError) {
+    while (!hasError) {
+      if (!hasError) {
+      ExternalDeclaration();
+      }
+      if (jj_2_1(1)) {
+        ;
+      } else {
+        goto end_label_1;
+      }
+    }
+    end_label_1: ;
+    }
+printTypes();
+}
+
+
+void CParser::ExternalDeclaration() {
+    if (!hasError) {
+    if (jj_2_2(2147483647)) {
+      if (!hasError) {
+      FunctionDefinition();
+      }
+    } else if (jj_2_3(1)) {
+      if (!hasError) {
+      Declaration();
+      }
+    } else {
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::FunctionDefinition() {
+    if (!hasError) {
+    if (jj_2_4(2147483647)) {
+      if (!hasError) {
+      DeclarationSpecifiers();
+      }
+    } else {
+      ;
+    }
+    }
+    if (!hasError) {
+    Declarator();
+    }
+    if (!hasError) {
+    if (jj_2_5(1)) {
+      if (!hasError) {
+      DeclarationList();
+      }
+    } else {
+      ;
+    }
+    }
+    if (!hasError) {
+    CompoundStatement();
+    }
+}
+
+
+void CParser::Declaration() {
+    if (!hasError) {
+    DeclarationSpecifiers();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case IDENTIFIER:
+    case 61:
+    case 65:{
+      if (!hasError) {
+      InitDeclaratorList();
+      }
+      break;
+      }
+    default:
+      jj_la1[0] = jj_gen;
+      ;
+    }
+    }
+    if (!hasError) {
+    jj_consume_token(55);
+    }
+}
+
+
+void CParser::DeclarationList() {
+    if (!hasError) {
+    while (!hasError) {
+      if (!hasError) {
+      Declaration();
+      }
+      if (jj_2_6(2147483647)) {
+        ;
+      } else {
+        goto end_label_2;
+      }
+    }
+    end_label_2: ;
+    }
+}
+
+
+void CParser::DeclarationSpecifiers() {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case REGISTER:
+    case TYPEDEF:
+    case EXTERN:
+    case STATIC:
+    case AUTO:{
+      if (!hasError) {
+      StorageClassSpecifier();
+      }
+      if (!hasError) {
+      if (jj_2_7(2147483647)) {
+        if (!hasError) {
+        DeclarationSpecifiers();
+        }
+      } else {
+        ;
+      }
+      }
+      break;
+      }
+    default:
+      jj_la1[1] = jj_gen;
+      if (jj_2_10(1)) {
+        if (!hasError) {
+        TypeSpecifier();
+        }
+        if (!hasError) {
+        if (jj_2_8(2147483647)) {
+          if (!hasError) {
+          DeclarationSpecifiers();
+          }
+        } else {
+          ;
+        }
+        }
+      } else {
+        switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+        case VOLATILE:
+        case CONST:{
+          if (!hasError) {
+          TypeQualifier();
+          }
+          if (!hasError) {
+          if (jj_2_9(2147483647)) {
+            if (!hasError) {
+            DeclarationSpecifiers();
+            }
+          } else {
+            ;
+          }
+          }
+          break;
+          }
+        default:
+          jj_la1[2] = jj_gen;
+          jj_consume_token(-1);
+          errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+        }
+      }
+    }
+}
+
+
+void CParser::StorageClassSpecifier() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case AUTO:{
+      if (!hasError) {
+      jj_consume_token(AUTO);
+      }
+      break;
+      }
+    case REGISTER:{
+      if (!hasError) {
+      jj_consume_token(REGISTER);
+      }
+      break;
+      }
+    case STATIC:{
+      if (!hasError) {
+      jj_consume_token(STATIC);
+      }
+      break;
+      }
+    case EXTERN:{
+      if (!hasError) {
+      jj_consume_token(EXTERN);
+      }
+      break;
+      }
+    case TYPEDEF:{
+      if (!hasError) {
+      jj_consume_token(TYPEDEF);
+      }
+      if (!hasError) {
+typedefParsingStack.push(Boolean.TRUE);
+      }
+      break;
+      }
+    default:
+      jj_la1[3] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::TypeSpecifier() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case VOID:{
+      if (!hasError) {
+      jj_consume_token(VOID);
+      }
+      break;
+      }
+    case CHAR:{
+      if (!hasError) {
+      jj_consume_token(CHAR);
+      }
+      break;
+      }
+    case SHORT:{
+      if (!hasError) {
+      jj_consume_token(SHORT);
+      }
+      break;
+      }
+    case INT:{
+      if (!hasError) {
+      jj_consume_token(INT);
+      }
+      break;
+      }
+    case LONG:{
+      if (!hasError) {
+      jj_consume_token(LONG);
+      }
+      break;
+      }
+    case FLOAT:{
+      if (!hasError) {
+      jj_consume_token(FLOAT);
+      }
+      break;
+      }
+    case DOUBLE:{
+      if (!hasError) {
+      jj_consume_token(DOUBLE);
+      }
+      break;
+      }
+    case SIGNED:{
+      if (!hasError) {
+      jj_consume_token(SIGNED);
+      }
+      break;
+      }
+    case UNSIGNED:{
+      if (!hasError) {
+      jj_consume_token(UNSIGNED);
+      }
+      break;
+      }
+    case STRUCT:
+    case UNION:{
+      if (!hasError) {
+      StructOrUnionSpecifier();
+      }
+      break;
+      }
+    case ENUM:{
+      if (!hasError) {
+      EnumSpecifier();
+      }
+      break;
+      }
+    default:
+      jj_la1[4] = jj_gen;
+      if (isType(getToken(1).image)) {
+        if (!hasError) {
+        TypedefName();
+        }
+      } else {
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::TypeQualifier() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case CONST:{
+      if (!hasError) {
+      jj_consume_token(CONST);
+      }
+      break;
+      }
+    case VOLATILE:{
+      if (!hasError) {
+      jj_consume_token(VOLATILE);
+      }
+      break;
+      }
+    default:
+      jj_la1[5] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::StructOrUnionSpecifier() {
+    if (!hasError) {
+typedefParsingStack.push(Boolean.FALSE);
+    }
+    if (!hasError) {
+    StructOrUnion();
+    }
+    if (!hasError) {
+    if (jj_2_11(3)) {
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case IDENTIFIER:{
+        if (!hasError) {
+        jj_consume_token(IDENTIFIER);
+        }
+        break;
+        }
+      default:
+        jj_la1[6] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(56);
+      }
+      if (!hasError) {
+      StructDeclarationList();
+      }
+      if (!hasError) {
+      jj_consume_token(57);
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case IDENTIFIER:{
+        if (!hasError) {
+        jj_consume_token(IDENTIFIER);
+        }
+        break;
+        }
+      default:
+        jj_la1[7] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+typedefParsingStack.pop();
+}
+
+
+void CParser::StructOrUnion() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case STRUCT:{
+      if (!hasError) {
+      jj_consume_token(STRUCT);
+      }
+      break;
+      }
+    case UNION:{
+      if (!hasError) {
+      jj_consume_token(UNION);
+      }
+      break;
+      }
+    default:
+      jj_la1[8] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::StructDeclarationList() {
+    if (!hasError) {
+    while (!hasError) {
+      if (!hasError) {
+      StructDeclaration();
+      }
+      if (jj_2_12(1)) {
+        ;
+      } else {
+        goto end_label_3;
+      }
+    }
+    end_label_3: ;
+    }
+}
+
+
+void CParser::InitDeclaratorList() {
+    if (!hasError) {
+    InitDeclarator();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[9] = jj_gen;
+        goto end_label_4;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      InitDeclarator();
+      }
+    }
+    end_label_4: ;
+    }
+// Finished with a typedefDeclaration??
+                if(!(typedefParsingStack.empty()) && ((Boolean)typedefParsingStack.peek()).booleanValue()){
+                        typedefParsingStack.pop();
+          }
+}
+
+
+void CParser::InitDeclarator() {
+    if (!hasError) {
+    Declarator();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 59:{
+      if (!hasError) {
+      jj_consume_token(59);
+      }
+      if (!hasError) {
+      Initializer();
+      }
+      break;
+      }
+    default:
+      jj_la1[10] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::StructDeclaration() {
+    if (!hasError) {
+    SpecifierQualifierList();
+    }
+    if (!hasError) {
+    StructDeclaratorList();
+    }
+    if (!hasError) {
+    jj_consume_token(55);
+    }
+}
+
+
+void CParser::SpecifierQualifierList() {
+    if (jj_2_15(1)) {
+      if (!hasError) {
+      TypeSpecifier();
+      }
+      if (!hasError) {
+      if (jj_2_13(2147483647)) {
+        if (!hasError) {
+        SpecifierQualifierList();
+        }
+      } else {
+        ;
+      }
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case VOLATILE:
+      case CONST:{
+        if (!hasError) {
+        TypeQualifier();
+        }
+        if (!hasError) {
+        if (jj_2_14(2147483647)) {
+          if (!hasError) {
+          SpecifierQualifierList();
+          }
+        } else {
+          ;
+        }
+        }
+        break;
+        }
+      default:
+        jj_la1[11] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+}
+
+
+void CParser::StructDeclaratorList() {
+    if (!hasError) {
+    StructDeclarator();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[12] = jj_gen;
+        goto end_label_5;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      StructDeclarator();
+      }
+    }
+    end_label_5: ;
+    }
+}
+
+
+void CParser::StructDeclarator() {
+    if (!hasError) {
+    if (jj_2_16(3)) {
+      if (!hasError) {
+      Declarator();
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case IDENTIFIER:
+      case 60:
+      case 61:
+      case 65:{
+        if (!hasError) {
+        switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+        case IDENTIFIER:
+        case 61:
+        case 65:{
+          if (!hasError) {
+          Declarator();
+          }
+          break;
+          }
+        default:
+          jj_la1[13] = jj_gen;
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(60);
+        }
+        if (!hasError) {
+        ConstantExpression();
+        }
+        break;
+        }
+      default:
+        jj_la1[14] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::EnumSpecifier() {
+    if (!hasError) {
+    jj_consume_token(ENUM);
+    }
+    if (!hasError) {
+    if (jj_2_17(3)) {
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case IDENTIFIER:{
+        if (!hasError) {
+        jj_consume_token(IDENTIFIER);
+        }
+        break;
+        }
+      default:
+        jj_la1[15] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(56);
+      }
+      if (!hasError) {
+      EnumeratorList();
+      }
+      if (!hasError) {
+      jj_consume_token(57);
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case IDENTIFIER:{
+        if (!hasError) {
+        jj_consume_token(IDENTIFIER);
+        }
+        break;
+        }
+      default:
+        jj_la1[16] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::EnumeratorList() {
+    if (!hasError) {
+    Enumerator();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[17] = jj_gen;
+        goto end_label_6;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      Enumerator();
+      }
+    }
+    end_label_6: ;
+    }
+}
+
+
+void CParser::Enumerator() {
+    if (!hasError) {
+    jj_consume_token(IDENTIFIER);
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 59:{
+      if (!hasError) {
+      jj_consume_token(59);
+      }
+      if (!hasError) {
+      ConstantExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[18] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::Declarator() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 65:{
+      if (!hasError) {
+      Pointer();
+      }
+      break;
+      }
+    default:
+      jj_la1[19] = jj_gen;
+      ;
+    }
+    }
+    if (!hasError) {
+    DirectDeclarator();
+    }
+}
+
+
+void CParser::DirectDeclarator() {Token t;
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case IDENTIFIER:{
+      if (!hasError) {
+      t = jj_consume_token(IDENTIFIER);
+      }
+      if (!hasError) {
+if(!(typedefParsingStack.empty()) && ((Boolean)typedefParsingStack.peek()).booleanValue()){
+                                addType(t.image);
+          }
+      }
+      break;
+      }
+    case 61:{
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      Declarator();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      break;
+      }
+    default:
+      jj_la1[20] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+    if (!hasError) {
+typedefParsingStack.push( Boolean.FALSE );
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 61:
+      case 63:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[21] = jj_gen;
+        goto end_label_7;
+      }
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 63:{
+        if (!hasError) {
+        jj_consume_token(63);
+        }
+        if (!hasError) {
+        switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+        case INTEGER_LITERAL:
+        case FLOATING_POINT_LITERAL:
+        case CHARACTER_LITERAL:
+        case STRING_LITERAL:
+        case SIZEOF:
+        case IDENTIFIER:
+        case 61:
+        case 65:
+        case 82:
+        case 91:
+        case 92:
+        case 95:
+        case 96:
+        case 97:
+        case 98:{
+          if (!hasError) {
+          ConstantExpression();
+          }
+          break;
+          }
+        default:
+          jj_la1[22] = jj_gen;
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(64);
+        }
+        break;
+        }
+      default:
+        jj_la1[24] = jj_gen;
+        if (jj_2_18(3)) {
+          if (!hasError) {
+          jj_consume_token(61);
+          }
+          if (!hasError) {
+          ParameterTypeList();
+          }
+          if (!hasError) {
+          jj_consume_token(62);
+          }
+        } else {
+          switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+          case 61:{
+            if (!hasError) {
+            jj_consume_token(61);
+            }
+            if (!hasError) {
+            switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+            case IDENTIFIER:{
+              if (!hasError) {
+              IdentifierList();
+              }
+              break;
+              }
+            default:
+              jj_la1[23] = jj_gen;
+              ;
+            }
+            }
+            if (!hasError) {
+            jj_consume_token(62);
+            }
+            break;
+            }
+          default:
+            jj_la1[25] = jj_gen;
+            jj_consume_token(-1);
+            errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+          }
+        }
+      }
+    }
+    end_label_7: ;
+    }
+typedefParsingStack.pop();
+}
+
+
+void CParser::Pointer() {
+    if (!hasError) {
+    jj_consume_token(65);
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case VOLATILE:
+    case CONST:{
+      if (!hasError) {
+      TypeQualifierList();
+      }
+      break;
+      }
+    default:
+      jj_la1[26] = jj_gen;
+      ;
+    }
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 65:{
+      if (!hasError) {
+      Pointer();
+      }
+      break;
+      }
+    default:
+      jj_la1[27] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::TypeQualifierList() {
+    if (!hasError) {
+    while (!hasError) {
+      if (!hasError) {
+      TypeQualifier();
+      }
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case VOLATILE:
+      case CONST:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[28] = jj_gen;
+        goto end_label_8;
+      }
+    }
+    end_label_8: ;
+    }
+}
+
+
+void CParser::ParameterTypeList() {
+    if (!hasError) {
+    ParameterList();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 58:{
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      jj_consume_token(66);
+      }
+      break;
+      }
+    default:
+      jj_la1[29] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::ParameterList() {
+    if (!hasError) {
+    ParameterDeclaration();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      if (jj_2_19(2)) {
+        ;
+      } else {
+        goto end_label_9;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      ParameterDeclaration();
+      }
+    }
+    end_label_9: ;
+    }
+}
+
+
+void CParser::ParameterDeclaration() {
+    if (!hasError) {
+    DeclarationSpecifiers();
+    }
+    if (!hasError) {
+    if (jj_2_20(2147483647)) {
+      if (!hasError) {
+      Declarator();
+      }
+    } else {
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 61:
+      case 63:
+      case 65:{
+        if (!hasError) {
+        AbstractDeclarator();
+        }
+        break;
+        }
+      default:
+        jj_la1[30] = jj_gen;
+        ;
+      }
+      }
+    }
+    }
+}
+
+
+void CParser::IdentifierList() {
+    if (!hasError) {
+    jj_consume_token(IDENTIFIER);
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[31] = jj_gen;
+        goto end_label_10;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      jj_consume_token(IDENTIFIER);
+      }
+    }
+    end_label_10: ;
+    }
+}
+
+
+void CParser::Initializer() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case INTEGER_LITERAL:
+    case FLOATING_POINT_LITERAL:
+    case CHARACTER_LITERAL:
+    case STRING_LITERAL:
+    case SIZEOF:
+    case IDENTIFIER:
+    case 61:
+    case 65:
+    case 82:
+    case 91:
+    case 92:
+    case 95:
+    case 96:
+    case 97:
+    case 98:{
+      if (!hasError) {
+      AssignmentExpression();
+      }
+      break;
+      }
+    case 56:{
+      if (!hasError) {
+      jj_consume_token(56);
+      }
+      if (!hasError) {
+      InitializerList();
+      }
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        if (!hasError) {
+        jj_consume_token(58);
+        }
+        break;
+        }
+      default:
+        jj_la1[32] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(57);
+      }
+      break;
+      }
+    default:
+      jj_la1[33] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::InitializerList() {
+    if (!hasError) {
+    Initializer();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      if (jj_2_21(2)) {
+        ;
+      } else {
+        goto end_label_11;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      Initializer();
+      }
+    }
+    end_label_11: ;
+    }
+}
+
+
+void CParser::TypeName() {
+    if (!hasError) {
+    SpecifierQualifierList();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 61:
+    case 63:
+    case 65:{
+      if (!hasError) {
+      AbstractDeclarator();
+      }
+      break;
+      }
+    default:
+      jj_la1[34] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::AbstractDeclarator() {
+    if (!hasError) {
+    if (jj_2_22(3)) {
+      if (!hasError) {
+      Pointer();
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 61:
+      case 63:
+      case 65:{
+        if (!hasError) {
+        switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+        case 65:{
+          if (!hasError) {
+          Pointer();
+          }
+          break;
+          }
+        default:
+          jj_la1[35] = jj_gen;
+          ;
+        }
+        }
+        if (!hasError) {
+        DirectAbstractDeclarator();
+        }
+        break;
+        }
+      default:
+        jj_la1[36] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::DirectAbstractDeclarator() {
+    if (!hasError) {
+    if (jj_2_24(2)) {
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      AbstractDeclarator();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 63:{
+        if (!hasError) {
+        jj_consume_token(63);
+        }
+        if (!hasError) {
+        switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+        case INTEGER_LITERAL:
+        case FLOATING_POINT_LITERAL:
+        case CHARACTER_LITERAL:
+        case STRING_LITERAL:
+        case SIZEOF:
+        case IDENTIFIER:
+        case 61:
+        case 65:
+        case 82:
+        case 91:
+        case 92:
+        case 95:
+        case 96:
+        case 97:
+        case 98:{
+          if (!hasError) {
+          ConstantExpression();
+          }
+          break;
+          }
+        default:
+          jj_la1[37] = jj_gen;
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(64);
+        }
+        break;
+        }
+      case 61:{
+        if (!hasError) {
+        jj_consume_token(61);
+        }
+        if (!hasError) {
+        if (jj_2_23(1)) {
+          if (!hasError) {
+          ParameterTypeList();
+          }
+        } else {
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(62);
+        }
+        break;
+        }
+      default:
+        jj_la1[38] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 61:
+      case 63:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[39] = jj_gen;
+        goto end_label_12;
+      }
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 63:{
+        if (!hasError) {
+        jj_consume_token(63);
+        }
+        if (!hasError) {
+        switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+        case INTEGER_LITERAL:
+        case FLOATING_POINT_LITERAL:
+        case CHARACTER_LITERAL:
+        case STRING_LITERAL:
+        case SIZEOF:
+        case IDENTIFIER:
+        case 61:
+        case 65:
+        case 82:
+        case 91:
+        case 92:
+        case 95:
+        case 96:
+        case 97:
+        case 98:{
+          if (!hasError) {
+          ConstantExpression();
+          }
+          break;
+          }
+        default:
+          jj_la1[40] = jj_gen;
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(64);
+        }
+        break;
+        }
+      case 61:{
+        if (!hasError) {
+        jj_consume_token(61);
+        }
+        if (!hasError) {
+        if (jj_2_25(1)) {
+          if (!hasError) {
+          ParameterTypeList();
+          }
+        } else {
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(62);
+        }
+        break;
+        }
+      default:
+        jj_la1[41] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    end_label_12: ;
+    }
+}
+
+
+void CParser::TypedefName() {
+    if (!hasError) {
+    jj_consume_token(IDENTIFIER);
+    }
+}
+
+
+void CParser::Statement() {
+    if (!hasError) {
+    if (jj_2_26(2)) {
+      if (!hasError) {
+      LabeledStatement();
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case SIZEOF:
+      case IDENTIFIER:
+      case 55:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        ExpressionStatement();
+        }
+        break;
+        }
+      case 56:{
+        if (!hasError) {
+        CompoundStatement();
+        }
+        break;
+        }
+      case SWITCH:
+      case IF:{
+        if (!hasError) {
+        SelectionStatement();
+        }
+        break;
+        }
+      case WHILE:
+      case FOR:
+      case DO:{
+        if (!hasError) {
+        IterationStatement();
+        }
+        break;
+        }
+      case CONTINUE:
+      case RETURN:
+      case BREAK:
+      case GOTO:{
+        if (!hasError) {
+        JumpStatement();
+        }
+        break;
+        }
+      default:
+        jj_la1[42] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::LabeledStatement() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case IDENTIFIER:{
+      if (!hasError) {
+      jj_consume_token(IDENTIFIER);
+      }
+      if (!hasError) {
+      jj_consume_token(60);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      break;
+      }
+    case CASE:{
+      if (!hasError) {
+      jj_consume_token(CASE);
+      }
+      if (!hasError) {
+      ConstantExpression();
+      }
+      if (!hasError) {
+      jj_consume_token(60);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      break;
+      }
+    case DFLT:{
+      if (!hasError) {
+      jj_consume_token(DFLT);
+      }
+      if (!hasError) {
+      jj_consume_token(60);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      break;
+      }
+    default:
+      jj_la1[43] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::ExpressionStatement() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case INTEGER_LITERAL:
+    case FLOATING_POINT_LITERAL:
+    case CHARACTER_LITERAL:
+    case STRING_LITERAL:
+    case SIZEOF:
+    case IDENTIFIER:
+    case 61:
+    case 65:
+    case 82:
+    case 91:
+    case 92:
+    case 95:
+    case 96:
+    case 97:
+    case 98:{
+      if (!hasError) {
+      Expression();
+      }
+      break;
+      }
+    default:
+      jj_la1[44] = jj_gen;
+      ;
+    }
+    }
+    if (!hasError) {
+    jj_consume_token(55);
+    }
+}
+
+
+void CParser::CompoundStatement() {
+    if (!hasError) {
+    jj_consume_token(56);
+    }
+    if (!hasError) {
+    if (jj_2_27(2147483647)) {
+      if (!hasError) {
+      DeclarationList();
+      }
+    } else {
+      ;
+    }
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case INTEGER_LITERAL:
+    case FLOATING_POINT_LITERAL:
+    case CHARACTER_LITERAL:
+    case STRING_LITERAL:
+    case CONTINUE:
+    case DFLT:
+    case SIZEOF:
+    case SWITCH:
+    case RETURN:
+    case WHILE:
+    case BREAK:
+    case CASE:
+    case GOTO:
+    case FOR:
+    case IF:
+    case DO:
+    case IDENTIFIER:
+    case 55:
+    case 56:
+    case 61:
+    case 65:
+    case 82:
+    case 91:
+    case 92:
+    case 95:
+    case 96:
+    case 97:
+    case 98:{
+      if (!hasError) {
+      StatementList();
+      }
+      break;
+      }
+    default:
+      jj_la1[45] = jj_gen;
+      ;
+    }
+    }
+    if (!hasError) {
+    jj_consume_token(57);
+    }
+}
+
+
+void CParser::StatementList() {
+    if (!hasError) {
+    while (!hasError) {
+      if (!hasError) {
+      Statement();
+      }
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case CONTINUE:
+      case DFLT:
+      case SIZEOF:
+      case SWITCH:
+      case RETURN:
+      case WHILE:
+      case BREAK:
+      case CASE:
+      case GOTO:
+      case FOR:
+      case IF:
+      case DO:
+      case IDENTIFIER:
+      case 55:
+      case 56:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[46] = jj_gen;
+        goto end_label_13;
+      }
+    }
+    end_label_13: ;
+    }
+}
+
+
+void CParser::SelectionStatement() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case IF:{
+      if (!hasError) {
+      jj_consume_token(IF);
+      }
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      Expression();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      if (!hasError) {
+      if (jj_2_28(2)) {
+        if (!hasError) {
+        jj_consume_token(ELSE);
+        }
+        if (!hasError) {
+        Statement();
+        }
+      } else {
+        ;
+      }
+      }
+      break;
+      }
+    case SWITCH:{
+      if (!hasError) {
+      jj_consume_token(SWITCH);
+      }
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      Expression();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      break;
+      }
+    default:
+      jj_la1[47] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::IterationStatement() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case WHILE:{
+      if (!hasError) {
+      jj_consume_token(WHILE);
+      }
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      Expression();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      break;
+      }
+    case DO:{
+      if (!hasError) {
+      jj_consume_token(DO);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      if (!hasError) {
+      jj_consume_token(WHILE);
+      }
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      Expression();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      break;
+      }
+    case FOR:{
+      if (!hasError) {
+      jj_consume_token(FOR);
+      }
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case SIZEOF:
+      case IDENTIFIER:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        Expression();
+        }
+        break;
+        }
+      default:
+        jj_la1[48] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case SIZEOF:
+      case IDENTIFIER:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        Expression();
+        }
+        break;
+        }
+      default:
+        jj_la1[49] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case SIZEOF:
+      case IDENTIFIER:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        Expression();
+        }
+        break;
+        }
+      default:
+        jj_la1[50] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      if (!hasError) {
+      Statement();
+      }
+      break;
+      }
+    default:
+      jj_la1[51] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::JumpStatement() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case GOTO:{
+      if (!hasError) {
+      jj_consume_token(GOTO);
+      }
+      if (!hasError) {
+      jj_consume_token(IDENTIFIER);
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      break;
+      }
+    case CONTINUE:{
+      if (!hasError) {
+      jj_consume_token(CONTINUE);
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      break;
+      }
+    case BREAK:{
+      if (!hasError) {
+      jj_consume_token(BREAK);
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      break;
+      }
+    case RETURN:{
+      if (!hasError) {
+      jj_consume_token(RETURN);
+      }
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case SIZEOF:
+      case IDENTIFIER:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        Expression();
+        }
+        break;
+        }
+      default:
+        jj_la1[52] = jj_gen;
+        ;
+      }
+      }
+      if (!hasError) {
+      jj_consume_token(55);
+      }
+      break;
+      }
+    default:
+      jj_la1[53] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::Expression() {
+    if (!hasError) {
+    AssignmentExpression();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[54] = jj_gen;
+        goto end_label_14;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      AssignmentExpression();
+      }
+    }
+    end_label_14: ;
+    }
+}
+
+
+void CParser::AssignmentExpression() {
+    if (jj_2_29(2147483647)) {
+      if (!hasError) {
+      UnaryExpression();
+      }
+      if (!hasError) {
+      AssignmentOperator();
+      }
+      if (!hasError) {
+      AssignmentExpression();
+      }
+    } else if (jj_2_30(3)) {
+      if (!hasError) {
+      ConditionalExpression();
+      }
+    } else {
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+}
+
+
+void CParser::AssignmentOperator() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 59:{
+      if (!hasError) {
+      jj_consume_token(59);
+      }
+      break;
+      }
+    case 67:{
+      if (!hasError) {
+      jj_consume_token(67);
+      }
+      break;
+      }
+    case 68:{
+      if (!hasError) {
+      jj_consume_token(68);
+      }
+      break;
+      }
+    case 69:{
+      if (!hasError) {
+      jj_consume_token(69);
+      }
+      break;
+      }
+    case 70:{
+      if (!hasError) {
+      jj_consume_token(70);
+      }
+      break;
+      }
+    case 71:{
+      if (!hasError) {
+      jj_consume_token(71);
+      }
+      break;
+      }
+    case 72:{
+      if (!hasError) {
+      jj_consume_token(72);
+      }
+      break;
+      }
+    case 73:{
+      if (!hasError) {
+      jj_consume_token(73);
+      }
+      break;
+      }
+    case 74:{
+      if (!hasError) {
+      jj_consume_token(74);
+      }
+      break;
+      }
+    case 75:{
+      if (!hasError) {
+      jj_consume_token(75);
+      }
+      break;
+      }
+    case 76:{
+      if (!hasError) {
+      jj_consume_token(76);
+      }
+      break;
+      }
+    default:
+      jj_la1[55] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::ConditionalExpression() {
+    if (!hasError) {
+    LogicalORExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 77:{
+      if (!hasError) {
+      jj_consume_token(77);
+      }
+      if (!hasError) {
+      Expression();
+      }
+      if (!hasError) {
+      jj_consume_token(60);
+      }
+      if (!hasError) {
+      ConditionalExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[56] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::ConstantExpression() {
+    if (!hasError) {
+    ConditionalExpression();
+    }
+}
+
+
+void CParser::LogicalORExpression() {
+    if (!hasError) {
+    LogicalANDExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 78:{
+      if (!hasError) {
+      jj_consume_token(78);
+      }
+      if (!hasError) {
+      LogicalORExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[57] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::LogicalANDExpression() {
+    if (!hasError) {
+    InclusiveORExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 79:{
+      if (!hasError) {
+      jj_consume_token(79);
+      }
+      if (!hasError) {
+      LogicalANDExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[58] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::InclusiveORExpression() {
+    if (!hasError) {
+    ExclusiveORExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 80:{
+      if (!hasError) {
+      jj_consume_token(80);
+      }
+      if (!hasError) {
+      InclusiveORExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[59] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::ExclusiveORExpression() {
+    if (!hasError) {
+    ANDExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 81:{
+      if (!hasError) {
+      jj_consume_token(81);
+      }
+      if (!hasError) {
+      ExclusiveORExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[60] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::ANDExpression() {
+    if (!hasError) {
+    EqualityExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 82:{
+      if (!hasError) {
+      jj_consume_token(82);
+      }
+      if (!hasError) {
+      ANDExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[61] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::EqualityExpression() {
+    if (!hasError) {
+    RelationalExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 83:
+    case 84:{
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 83:{
+        if (!hasError) {
+        jj_consume_token(83);
+        }
+        break;
+        }
+      case 84:{
+        if (!hasError) {
+        jj_consume_token(84);
+        }
+        break;
+        }
+      default:
+        jj_la1[62] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+      }
+      if (!hasError) {
+      EqualityExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[63] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::RelationalExpression() {
+    if (!hasError) {
+    ShiftExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 85:
+    case 86:
+    case 87:
+    case 88:{
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 85:{
+        if (!hasError) {
+        jj_consume_token(85);
+        }
+        break;
+        }
+      case 86:{
+        if (!hasError) {
+        jj_consume_token(86);
+        }
+        break;
+        }
+      case 87:{
+        if (!hasError) {
+        jj_consume_token(87);
+        }
+        break;
+        }
+      case 88:{
+        if (!hasError) {
+        jj_consume_token(88);
+        }
+        break;
+        }
+      default:
+        jj_la1[64] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+      }
+      if (!hasError) {
+      RelationalExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[65] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::ShiftExpression() {
+    if (!hasError) {
+    AdditiveExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 89:
+    case 90:{
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 89:{
+        if (!hasError) {
+        jj_consume_token(89);
+        }
+        break;
+        }
+      case 90:{
+        if (!hasError) {
+        jj_consume_token(90);
+        }
+        break;
+        }
+      default:
+        jj_la1[66] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+      }
+      if (!hasError) {
+      ShiftExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[67] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::AdditiveExpression() {
+    if (!hasError) {
+    MultiplicativeExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 91:
+    case 92:{
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 91:{
+        if (!hasError) {
+        jj_consume_token(91);
+        }
+        break;
+        }
+      case 92:{
+        if (!hasError) {
+        jj_consume_token(92);
+        }
+        break;
+        }
+      default:
+        jj_la1[68] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+      }
+      if (!hasError) {
+      AdditiveExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[69] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::MultiplicativeExpression() {
+    if (!hasError) {
+    CastExpression();
+    }
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 65:
+    case 93:
+    case 94:{
+      if (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 65:{
+        if (!hasError) {
+        jj_consume_token(65);
+        }
+        break;
+        }
+      case 93:{
+        if (!hasError) {
+        jj_consume_token(93);
+        }
+        break;
+        }
+      case 94:{
+        if (!hasError) {
+        jj_consume_token(94);
+        }
+        break;
+        }
+      default:
+        jj_la1[70] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+      }
+      if (!hasError) {
+      MultiplicativeExpression();
+      }
+      break;
+      }
+    default:
+      jj_la1[71] = jj_gen;
+      ;
+    }
+    }
+}
+
+
+void CParser::CastExpression() {
+    if (!hasError) {
+    if (jj_2_31(2147483647)) {
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      TypeName();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      if (!hasError) {
+      CastExpression();
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case INTEGER_LITERAL:
+      case FLOATING_POINT_LITERAL:
+      case CHARACTER_LITERAL:
+      case STRING_LITERAL:
+      case SIZEOF:
+      case IDENTIFIER:
+      case 61:
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 95:
+      case 96:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        UnaryExpression();
+        }
+        break;
+        }
+      default:
+        jj_la1[72] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::UnaryExpression() {
+    if (!hasError) {
+    if (jj_2_33(3)) {
+      if (!hasError) {
+      PostfixExpression();
+      }
+    } else {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 95:{
+        if (!hasError) {
+        jj_consume_token(95);
+        }
+        if (!hasError) {
+        UnaryExpression();
+        }
+        break;
+        }
+      case 96:{
+        if (!hasError) {
+        jj_consume_token(96);
+        }
+        if (!hasError) {
+        UnaryExpression();
+        }
+        break;
+        }
+      case 65:
+      case 82:
+      case 91:
+      case 92:
+      case 97:
+      case 98:{
+        if (!hasError) {
+        UnaryOperator();
+        }
+        if (!hasError) {
+        CastExpression();
+        }
+        break;
+        }
+      case SIZEOF:{
+        if (!hasError) {
+        jj_consume_token(SIZEOF);
+        }
+        if (!hasError) {
+        if (jj_2_32(2147483647)) {
+          if (!hasError) {
+          UnaryExpression();
+          }
+        } else {
+          switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+          case 61:{
+            if (!hasError) {
+            jj_consume_token(61);
+            }
+            if (!hasError) {
+            TypeName();
+            }
+            if (!hasError) {
+            jj_consume_token(62);
+            }
+            break;
+            }
+          default:
+            jj_la1[73] = jj_gen;
+            jj_consume_token(-1);
+            errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+          }
+        }
+        }
+        break;
+        }
+      default:
+        jj_la1[74] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    }
+}
+
+
+void CParser::UnaryOperator() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case 82:{
+      if (!hasError) {
+      jj_consume_token(82);
+      }
+      break;
+      }
+    case 65:{
+      if (!hasError) {
+      jj_consume_token(65);
+      }
+      break;
+      }
+    case 91:{
+      if (!hasError) {
+      jj_consume_token(91);
+      }
+      break;
+      }
+    case 92:{
+      if (!hasError) {
+      jj_consume_token(92);
+      }
+      break;
+      }
+    case 97:{
+      if (!hasError) {
+      jj_consume_token(97);
+      }
+      break;
+      }
+    case 98:{
+      if (!hasError) {
+      jj_consume_token(98);
+      }
+      break;
+      }
+    default:
+      jj_la1[75] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::PostfixExpression() {
+    if (!hasError) {
+    PrimaryExpression();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 61:
+      case 63:
+      case 95:
+      case 96:
+      case 99:
+      case 100:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[76] = jj_gen;
+        goto end_label_15;
+      }
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 63:{
+        if (!hasError) {
+        jj_consume_token(63);
+        }
+        if (!hasError) {
+        Expression();
+        }
+        if (!hasError) {
+        jj_consume_token(64);
+        }
+        break;
+        }
+      case 61:{
+        if (!hasError) {
+        jj_consume_token(61);
+        }
+        if (!hasError) {
+        if (jj_2_34(2147483647)) {
+          if (!hasError) {
+          ArgumentExpressionList();
+          }
+        } else {
+          ;
+        }
+        }
+        if (!hasError) {
+        jj_consume_token(62);
+        }
+        break;
+        }
+      case 99:{
+        if (!hasError) {
+        jj_consume_token(99);
+        }
+        if (!hasError) {
+        jj_consume_token(IDENTIFIER);
+        }
+        break;
+        }
+      case 100:{
+        if (!hasError) {
+        jj_consume_token(100);
+        }
+        if (!hasError) {
+        jj_consume_token(IDENTIFIER);
+        }
+        break;
+        }
+      case 95:{
+        if (!hasError) {
+        jj_consume_token(95);
+        }
+        break;
+        }
+      case 96:{
+        if (!hasError) {
+        jj_consume_token(96);
+        }
+        break;
+        }
+      default:
+        jj_la1[77] = jj_gen;
+        jj_consume_token(-1);
+        errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+      }
+    }
+    end_label_15: ;
+    }
+}
+
+
+void CParser::PrimaryExpression() {
+    if (!hasError) {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case IDENTIFIER:{
+      if (!hasError) {
+      jj_consume_token(IDENTIFIER);
+      }
+      break;
+      }
+    case INTEGER_LITERAL:
+    case FLOATING_POINT_LITERAL:
+    case CHARACTER_LITERAL:
+    case STRING_LITERAL:{
+      if (!hasError) {
+      Constant();
+      }
+      break;
+      }
+    case 61:{
+      if (!hasError) {
+      jj_consume_token(61);
+      }
+      if (!hasError) {
+      Expression();
+      }
+      if (!hasError) {
+      jj_consume_token(62);
+      }
+      break;
+      }
+    default:
+      jj_la1[78] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+    }
+}
+
+
+void CParser::ArgumentExpressionList() {
+    if (!hasError) {
+    AssignmentExpression();
+    }
+    if (!hasError) {
+    while (!hasError) {
+      switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+      case 58:{
+        ;
+        break;
+        }
+      default:
+        jj_la1[79] = jj_gen;
+        goto end_label_16;
+      }
+      if (!hasError) {
+      jj_consume_token(58);
+      }
+      if (!hasError) {
+      AssignmentExpression();
+      }
+    }
+    end_label_16: ;
+    }
+}
+
+
+void CParser::Constant() {
+    switch ((jj_ntk==-1)?jj_ntk_f():jj_ntk) {
+    case INTEGER_LITERAL:{
+      if (!hasError) {
+      jj_consume_token(INTEGER_LITERAL);
+      }
+      break;
+      }
+    case FLOATING_POINT_LITERAL:{
+      if (!hasError) {
+      jj_consume_token(FLOATING_POINT_LITERAL);
+      }
+      break;
+      }
+    case CHARACTER_LITERAL:{
+      if (!hasError) {
+      jj_consume_token(CHARACTER_LITERAL);
+      }
+      break;
+      }
+    case STRING_LITERAL:{
+      if (!hasError) {
+      jj_consume_token(STRING_LITERAL);
+      }
+      break;
+      }
+    default:
+      jj_la1[80] = jj_gen;
+      jj_consume_token(-1);
+      errorHandler->handleParseError(token, getToken(1), __FUNCTION__, this), hasError = true;
+    }
+}
+
+
+  CParser::CParser(TokenManager *tokenManager){
+    head = nullptr;
+    ReInit(tokenManager);
+}
+CParser::~CParser()
+{
+  clear();
+}
+
+void CParser::ReInit(TokenManager* tokenManager){
+    clear();
+    errorHandler = new ErrorHandler();
+    hasError = false;
+    token_source = tokenManager;
+    head = token = new Token();
+    token->kind = 0;
+    token->next = nullptr;
+    jj_lookingAhead = false;
+    jj_rescan = false;
+    jj_done = false;
+    jj_scanpos = jj_lastpos = nullptr;
+    jj_gc = 0;
+    jj_kind = -1;
+    indent = 0;
+    trace = false;
+    jj_ntk = -1;
+    jj_gen = 0;
+    for (int i = 0; i < 81; i++) jj_la1[i] = -1;
+  }
+
+
+void CParser::clear(){
+  //Since token manager was generate from outside,
+  //parser should not take care of deleting
+  //if (token_source) delete token_source;
+  if (head) {
+    Token *next, *t = head;
+    while (t) {
+      next = t->next;
+      delete t;
+      t = next;
+    }
+  }
+  if (errorHandler) {
+    delete errorHandler, errorHandler = nullptr;
+  }
+}
+
+
+Token * CParser::jj_consume_token(int kind)  {
+    Token *oldToken;
+    if ((oldToken = token)->next != nullptr) token = token->next;
+    else token = token->next = token_source->getNextToken();
+    jj_ntk = -1;
+    if (token->kind == kind) {
+      jj_gen++;
+      if (++jj_gc > 100) {
+        jj_gc = 0;
+        for (int i = 0; i < 34; i++) {
+          JJCalls *c = &jj_2_rtns[i];
+          while (c != nullptr) {
+            if (c->gen < jj_gen) c->first = nullptr;
+            c = c->next;
+          }
+        }
+      }
+      return token;
+    }
+    token = oldToken;
+    jj_kind = kind;
+    JJString image = kind >= 0 ? tokenImage[kind] : tokenImage[0];
+    errorHandler->handleUnexpectedToken(kind, image.substr(1, image.size() - 2), getToken(1), this);
+    hasError = true;
+    return token;
+  }
+
+
+bool  CParser::jj_scan_token(int kind){
+    if (jj_scanpos == jj_lastpos) {
+      jj_la--;
+      if (jj_scanpos->next == nullptr) {
+        jj_lastpos = jj_scanpos = jj_scanpos->next = token_source->getNextToken();
+      } else {
+        jj_lastpos = jj_scanpos = jj_scanpos->next;
+      }
+    } else {
+      jj_scanpos = jj_scanpos->next;
+    }
+    if (jj_rescan) {
+      int i = 0; Token *tok = token;
+      while (tok != nullptr && tok != jj_scanpos) { i++; tok = tok->next; }
+      if (tok != nullptr) jj_add_error_token(kind, i);
+    }
+    if (jj_scanpos->kind != kind) return true;
+    if (jj_la == 0 && jj_scanpos == jj_lastpos) { return jj_done = true; }
+    return false;
+  }
+
+
+/** Get the next Token. */
+
+Token * CParser::getNextToken(){
+    if (token->next != nullptr) token = token->next;
+    else token = token->next = token_source->getNextToken();
+    jj_ntk = -1;
+    jj_gen++;
+    return token;
+  }
+
+/** Get the specific Token. */
+
+Token * CParser::getToken(int index){
+    Token *t = jj_lookingAhead ? jj_scanpos : token;
+    for (int i = 0; i < index; i++) {
+      if (t->next != nullptr) t = t->next;
+      else t = t->next = token_source->getNextToken();
+    }
+    return t;
+  }
+
+
+int CParser::jj_ntk_f(){
+    if ((jj_nt=token->next) == nullptr)
+      return (jj_ntk = (token->next=token_source->getNextToken())->kind);
+    else
+      return (jj_ntk = jj_nt->kind);
+  }
+
+
+  void CParser::jj_add_error_token(int kind, int pos)  {
+  }
+
+
+ void  CParser::parseError()   {
+      fprintf(stderr, "Parse error at: %d:%d, after token: %s encountered: %s\n", token->beginLine, token->beginColumn, addUnicodeEscapes(token->image).c_str(), addUnicodeEscapes(getToken(1)->image).c_str());
+   }
+
+
+  bool CParser::trace_enabled()  {
+    return trace;
+  }
+
+
+  void CParser::enable_tracing()  {
+  }
+
+  void CParser::disable_tracing()  {
+  }
+
+
+  void CParser::jj_rescan_token(){
+    jj_rescan = true;
+    for (int i = 0; i < 34; i++) {
+      JJCalls *p = &jj_2_rtns[i];
+      do {
+        if (p->gen > jj_gen) {
+          jj_la = p->arg; jj_lastpos = jj_scanpos = p->first;
+          switch (i) {
+            case 0: jj_3_1(); break;
+            case 1: jj_3_2(); break;
+            case 2: jj_3_3(); break;
+            case 3: jj_3_4(); break;
+            case 4: jj_3_5(); break;
+            case 5: jj_3_6(); break;
+            case 6: jj_3_7(); break;
+            case 7: jj_3_8(); break;
+            case 8: jj_3_9(); break;
+            case 9: jj_3_10(); break;
+            case 10: jj_3_11(); break;
+            case 11: jj_3_12(); break;
+            case 12: jj_3_13(); break;
+            case 13: jj_3_14(); break;
+            case 14: jj_3_15(); break;
+            case 15: jj_3_16(); break;
+            case 16: jj_3_17(); break;
+            case 17: jj_3_18(); break;
+            case 18: jj_3_19(); break;
+            case 19: jj_3_20(); break;
+            case 20: jj_3_21(); break;
+            case 21: jj_3_22(); break;
+            case 22: jj_3_23(); break;
+            case 23: jj_3_24(); break;
+            case 24: jj_3_25(); break;
+            case 25: jj_3_26(); break;
+            case 26: jj_3_27(); break;
+            case 27: jj_3_28(); break;
+            case 28: jj_3_29(); break;
+            case 29: jj_3_30(); break;
+            case 30: jj_3_31(); break;
+            case 31: jj_3_32(); break;
+            case 32: jj_3_33(); break;
+            case 33: jj_3_34(); break;
+          }
+        }
+        p = p->next;
+      } while (p != nullptr);
+    }
+    jj_rescan = false;
+  }
+
+
+  void CParser::jj_save(int index, int xla){
+    JJCalls *p = &jj_2_rtns[index];
+    while (p->gen > jj_gen) {
+      if (p->next == nullptr) { p = p->next = new JJCalls(); break; }
+      p = p->next;
+    }
+    p->gen = jj_gen + xla - jj_la; p->first = token; p->arg = xla;
+  }
+
+

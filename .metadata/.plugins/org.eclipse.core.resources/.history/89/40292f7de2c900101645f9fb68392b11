@@ -1,0 +1,126 @@
+package org.javacc.parser;
+
+import static org.javacc.parser.JavaCCGlobals.cu_from_insertion_point_2;
+import static org.javacc.parser.JavaCCGlobals.cu_name;
+import static org.javacc.parser.JavaCCGlobals.cu_to_insertion_point_2;
+import static org.javacc.parser.JavaCCGlobals.getFileExtension;
+import static org.javacc.parser.JavaCCGlobals.jj2index;
+import static org.javacc.parser.JavaCCGlobals.jjtreeGenerated;
+import static org.javacc.parser.JavaCCGlobals.lookaheadNeeded;
+import static org.javacc.parser.JavaCCGlobals.maskVals;
+import static org.javacc.parser.JavaCCGlobals.maskindex;
+import static org.javacc.parser.JavaCCGlobals.tokenCount;
+import static org.javacc.parser.JavaCCGlobals.toolName;
+import static org.javacc.parser.JavaCCGlobals.toolNames;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * Generate the parser for C language.
+ */
+public class ParseGenC extends ParseGenCPP {
+
+    @Override
+    public void start() throws MetaParseException {
+        Token t = null;
+
+        if (JavaCCErrors.get_error_count() != 0) throw new MetaParseException();
+
+        List<String> tn = new ArrayList<>(toolNames);
+        tn.add(toolName);
+        switchToStaticsFile();
+
+        switchToIncludeFile();
+
+        // Standard includes for C
+        genCodeLine("#include <stdio.h>");
+        genCodeLine("#include <stdlib.h>");
+        genCodeLine("#include <string.h>");
+        genCodeLine("#include \"" + cu_name + "Constants.h\"");
+
+        if (jjtreeGenerated) {
+            genCodeLine("#include \"" + cu_name + "Tree.h\"");
+        }
+
+        genCodeLine("typedef struct JJCalls {");
+        genCodeLine("    int gen;");
+        genCodeLine("    int arg;");
+        genCodeLine("    struct JJCalls* next;");
+        genCodeLine("    Token* first;");
+        genCodeLine("} JJCalls;");
+
+        String superClass = Options.stringValue(Options.USEROPTION__PARSER_SUPER_CLASS);
+        genClassStart("", cu_name, new String[]{},
+                superClass == null ? new String[0] : new String[]{"public " + superClass});
+        switchToMainFile();
+
+        if (cu_to_insertion_point_2.size() != 0) {
+            printTokenSetup((cu_to_insertion_point_2.get(0)));
+            for (Iterator<?> it = cu_to_insertion_point_2.iterator(); it.hasNext();) {
+                t = (Token) it.next();
+                printToken(t);
+            }
+        }
+
+        switchToMainFile();
+        genCodeLine("");
+
+        new ParseEngine().build(this);
+
+        switchToIncludeFile();
+        genCodeLine("void setErrorHandler(ErrorHandler *eh) {");
+        genCodeLine("    if (errorHandler) free(errorHandler);");
+        genCodeLine("    errorHandler = eh;");
+        genCodeLine("}");
+
+        genCodeLine("TokenManager *token_source = NULL;");
+        genCodeLine("CharStream *jj_input_stream = NULL;");
+        genCodeLine("Token *token = NULL;");
+        genCodeLine("Token *jj_nt = NULL;");
+
+        genCodeLine("int jj_ntk;");
+        genCodeLine("JJCalls jj_2_rtns[" + (jj2index + 1) + "];");
+        genCodeLine("int jj_gen;");
+        genCodeLine("ErrorHandler *errorHandler = NULL;");
+
+        genCodeLine("void clear() {");
+        genCodeLine("    if (token) {");
+        genCodeLine("        free(token);");
+        genCodeLine("    }");
+        genCodeLine("    if (errorHandler) {");
+        genCodeLine("        free(errorHandler);");
+        genCodeLine("    }");
+        genCodeLine("}");
+
+        genCodeLine("Token *getNextToken() {");
+        genCodeLine("    if (token->next != NULL) token = token->next;");
+        genCodeLine("    else token = token->next = token_source->getNextToken();");
+        genCodeLine("    return token;");
+        genCodeLine("}");
+
+        // Additional methods and logic specific to C can be added here
+
+        if (cu_from_insertion_point_2.size() != 0) {
+            printTokenSetup((cu_from_insertion_point_2.get(0))); 
+            this.ccol = 1;
+            for (Iterator<?> it = cu_from_insertion_point_2.iterator(); it.hasNext();) {
+                t = (Token) it.next();
+                printToken(t);
+            }
+            printTrailingComments(t);
+        }
+
+        // Close the class signature
+        switchToIncludeFile();
+        genCodeLine("};");
+
+        saveOutput(Options.getOutputDirectory() + File.separator + cu_name + getFileExtension(Options.getOutputLanguage()));
+    }
+
+    public static void reInit() {
+        lookaheadNeeded = false;
+    }
+}

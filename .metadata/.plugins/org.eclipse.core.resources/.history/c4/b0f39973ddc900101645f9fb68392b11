@@ -1,0 +1,106 @@
+/* CParserTest.c */
+#include "CParserTest.h"
+#include "TokenMgrError.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include "CParserTest.h"
+
+CParserTest *CParserTest_create(TokenManager *tm) {
+    CParserTest *ctx = (CParserTest*)malloc(sizeof(CParserTest));
+    if (!ctx) return NULL;
+    memset(ctx, 0, sizeof(CParserTest));
+    CParserTest_reinit(ctx, tm);
+    return ctx;
+}
+
+void CParserTest_destroy(CParserTest *ctx) {
+    if (!ctx) return;
+    if (ctx->errorHandler) {
+        free(ctx->errorHandler); // 假设 ErrorHandler 使用 malloc
+    }
+    // Token 链由 TokenManager/CharStream 管理，这里简化不做回收。
+    free(ctx);
+}
+
+void CParserTest_reinit(CParserTest *ctx, TokenManager *tm) {
+    if (!ctx) return;
+    ctx->token_source = tm;
+    ctx->jj_input_stream = NULL;  // 可选：从 tm 中获取
+    ctx->token = (Token*)malloc(sizeof(Token));
+    memset(ctx->token, 0, sizeof(Token));
+    ctx->token->kind = 0;
+    ctx->jj_nt = NULL;
+    ctx->jj_ntk = -1;
+    ctx->jj_gen = 0;
+    ctx->hasError = 0;
+    ctx->errorHandler = (ErrorHandler*)malloc(sizeof(ErrorHandler));
+    // 初始化 ErrorHandler
+    ctx->errorHandler->handleUnexpectedToken = handleUnexpectedToken;
+}
+
+Token *CParserTest_getNextToken(CParserTest *ctx) {
+    if (!ctx) return NULL;
+    if (ctx->token->next != NULL) {
+        ctx->token = ctx->token->next;
+    } else {
+        ctx->token->next = ctx->token_source->getNextToken(ctx->token_source);
+        ctx->token = ctx->token->next;
+    }
+    ctx->jj_ntk = -1;
+    ctx->jj_gen++;
+    return ctx->token;
+}
+
+Token *CParserTest_getToken(CParserTest *ctx, int index) {
+    if (!ctx) return NULL;
+    Token *t = ctx->token;
+    for (int i = 0; i < index; i++) {
+        if (t->next != NULL) t = t->next;
+        else {
+            t->next = ctx->token_source->getNextToken(ctx->token_source);
+            t = t->next;
+        }
+    }
+    return t;
+}
+
+Token *CParserTest_jj_consume_token(CParserTest *ctx, int kind) {
+    if (!ctx) return NULL;
+    Token *oldToken = ctx->token;
+    if (ctx->token->next != NULL) ctx->token = ctx->token->next;
+    else ctx->token = ctx->token->next = ctx->token_source->getNextToken(ctx->token_source);
+    ctx->jj_ntk = -1;
+    if (ctx->token->kind == kind) {
+        ctx->jj_gen++;
+        return ctx->token;
+    }
+    // 简化版错误处理：记录 hasError，并回退 token
+    ctx->token = oldToken;
+    ctx->hasError = 1;
+    // 调用 ErrorHandler->handleUnexpectedToken
+    ctx->errorHandler->handleUnexpectedToken(ctx);
+    return ctx->token;
+}
+
+int CParserTest_parse_Expression(CParserTest *ctx) {
+    if (!ctx) return -1;
+    // 根据文法展开 Expansion，生成递归下降 C 代码。
+    // 使用 ctx 和 CParserTest_jj_consume_token 来手动完成推导。
+    return 0;
+}
+
+int CParserTest_parse_Term(CParserTest *ctx) {
+    if (!ctx) return -1;
+    // 根据文法展开 Expansion，生成递归下降 C 代码。
+    // 使用 ctx 和 CParserTest_jj_consume_token 来手动完成推导。
+    return 0;
+}
+
+void CParserTest_parseError(CParserTest *ctx) {
+    if (!ctx) return;
+    Token *err = ctx->token;
+    fprintf(stderr, "Parse error after token kind=%d, image=%s\n",
+            err->kind, err->image ? err->image : "<null>");
+}
+

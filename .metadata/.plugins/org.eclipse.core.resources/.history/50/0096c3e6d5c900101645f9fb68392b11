@@ -1,0 +1,25 @@
+PARSER_BEGIN(CParserTest)
+
+public class CParserTest {
+}
+
+PARSER_END(CParserTest)
+
+TOKEN:
+{
+    <NUMBER: (["0"-"9"])+ >
+  | <PLUS: "+" >
+  | <MINUS: "-" >
+}
+
+void Expression():
+{}
+{
+    Term() ( ( <PLUS> | <MINUS> ) Term() )*
+}
+
+void Term():
+{}
+{
+    <NUMBER>
+}

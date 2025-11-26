@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<item key="hasShownOverlayPopupBefore" value="true"/>
+	<section name="java.lang.Class">
+		<list key="findhistory">
+			<item value="getOutputLanguage"/>
+			<item value="DumpDfa"/>
+			<item value="isCOutput"/>
+			<item value="Language type not fully supported"/>
+			<item value="Lex"/>
+			<item value="parser"/>
+			<item value="getOut"/>
+			<item value="C"/>
+			<item value="outputL"/>
+			<item value="output"/>
+			<item value="long"/>
+			<item value="CPP"/>
+			<item value=" java.lang.RuntimeException"/>
+			<item value="save"/>
+			<item value="getOutputDirectory"/>
+		</list>
+	</section>
+</section>
