@@ -1,33 +1,37 @@
-#ifndef SIMPLE2_TOKEN_MANAGER_H
-#define SIMPLE2_TOKEN_MANAGER_H
+#ifndef SIMPLE2TOKENMANAGER_H
+#define SIMPLE2TOKENMANAGER_H
 
-#include <stdio.h>
-#include <stdlib.h>
 #include "Token.h"
 #include "CharStream.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
 
-/* Simple2TokenManager 结构体定义 */
-typedef struct
-{
-    CharStream *input_stream;
-    FILE *debugStream;
-    int curLexState;
-    int jjnewStateCnt;
-    int jjround;
-    int jjmatchedPos;
-    int jjmatchedKind;
-    char curChar;
-    char *image;
-    int jjimageLen;
-    int lengthOfMatch;
+typedef struct ErrorHandler {
+  int errorCount;
+  FILE *debugStream;
+  char *message;
+} ErrorHandler;
+
+typedef struct Simple2TokenManager {
+  CharStream *input_stream;
+  FILE *debugStream;
+  int curLexState;
+  int jjnewStateCnt;
+  int jjround;
+  int jjmatchedPos;
+  int jjmatchedKind;
+  int curChar;
+  char *image;
+  int jjimageLen;
+  int lengthOfMatch;
+  Token *tokenBeingMatched;
+  ErrorHandler *errorHandler;
 } Simple2TokenManager;
 
-/* TokenManager 函数声明 */
-Simple2TokenManager *Simple2TokenManager_New(CharStream *stream);
+Simple2TokenManager* Simple2TokenManager_New(CharStream *stream);
 void Simple2TokenManager_Delete(Simple2TokenManager *tm);
-Token *Simple2TokenManager_FillToken(Simple2TokenManager *tm);
-Token *Simple2TokenManager_GetNextToken(Simple2TokenManager *tm);
-int Simple2TokenManager_jjStopAtPos(Simple2TokenManager *tm, int pos, int kind);
-int Simple2TokenManager_jjMoveStringLiteralDfa0_0(Simple2TokenManager *tm);
+Token* Simple2TokenManager_GetNextToken(Simple2TokenManager *tm);
+void Simple2TokenManager_SetDebugStream(Simple2TokenManager *tm, FILE *ds);
 
-#endif /* SIMPLE2_TOKEN_MANAGER_H */
+#endif

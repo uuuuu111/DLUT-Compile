@@ -1,14 +1,14 @@
-#ifndef TOKEN_MGR_ERROR_H
-#define TOKEN_MGR_ERROR_H
+#ifndef TOKENMGRERROR_H
+#define TOKENMGRERROR_H
 
-/* Token Manager Error definitions */
-typedef struct TokenMgrError
-{
-    char message[256];
-    int errorCode;
+#include <stdlib.h>
+
+typedef struct {
+  char *message;
+  int errorCode;
 } TokenMgrError;
 
-/* Error handling function */
-void TokenMgrError_ThrowError(const char *message);
+TokenMgrError* TokenMgrError_New(const char *message);
+void TokenMgrError_Delete(TokenMgrError *e);
 
-#endif /* TOKEN_MGR_ERROR_H */
+#endif

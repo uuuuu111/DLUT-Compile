@@ -1,198 +1,141 @@
 /* Simple2TokenManager.c */
 #include "Simple2TokenManager.h"
-#include "Simple2Constants.h"
-#include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
-#pragma GCC diagnostic ignored "-Wunused-variable"
-#pragma GCC diagnostic ignored "-Wunused-const-variable"
-
-static const int jjnextStates[] = {0};
-
-static const unsigned short jjstrLiteralChars_skip_space[] = {0x0020, 0};   /* space */
-static const unsigned short jjstrLiteralChars_skip_tab[] = {0x0009, 0};     /* tab */
-static const unsigned short jjstrLiteralChars_skip_newline[] = {0x000a, 0}; /* newline */
-static const unsigned short jjstrLiteralChars_skip_cr[] = {0x000d, 0};      /* carriage return */
-static const unsigned short jjstrLiteralChars_lbrace[] = {0x007b, 0};       /* { */
-static const unsigned short jjstrLiteralChars_rbrace[] = {0x007d, 0};       /* } */
-
-static const char *jjstrLiteralImages[] = {
-    (const char *)jjstrLiteralChars_skip_space,
-    (const char *)jjstrLiteralChars_skip_tab,
-    (const char *)jjstrLiteralChars_skip_newline,
-    (const char *)jjstrLiteralChars_skip_cr,
-    (const char *)jjstrLiteralChars_lbrace,
-    (const char *)jjstrLiteralChars_rbrace,
-};
-
-Token *Simple2TokenManager_FillToken(Simple2TokenManager *tm)
-{
-  if (!tm)
-    return NULL;
-
-  Token *t = (Token *)malloc(sizeof(Token));
-  if (!t)
-    return NULL;
-
-  memset(t, 0, sizeof(Token));
-  t->kind = tm->jjmatchedKind;
-
-  if (tm->image && strlen(tm->image) > 0)
-  {
-    t->image = (char *)malloc(strlen(tm->image) + 1);
-    if (t->image)
-      strcpy(t->image, tm->image);
-  }
-  else
-  {
-    t->image = (char *)malloc(1);
-    if (t->image)
-      t->image[0] = '\0';
-  }
-
-  t->beginLine = tm->input_stream->beginLine;
-  t->endLine = tm->input_stream->endLine;
-  t->beginColumn = tm->input_stream->beginColumn;
-  t->endColumn = tm->input_stream->endColumn;
-  t->next = NULL;
-
-  return t;
-}
-
-Token *Simple2TokenManager_GetNextToken(Simple2TokenManager *tm)
-{
-  if (!tm || !tm->input_stream)
-    return NULL;
-
-  while (1)
-  {
-    /* 检查是否到达文件末尾 */
-    if (tm->input_stream->endOfInput)
-    {
-      tm->jjmatchedKind = 0;
-      tm->jjmatchedPos = -1;
-
-      Token *eofToken = (Token *)malloc(sizeof(Token));
-      if (!eofToken)
-        return NULL;
-      memset(eofToken, 0, sizeof(Token));
-      eofToken->kind = 0; /* EOF */
-      eofToken->image = (char *)malloc(1);
-      if (eofToken->image)
-        eofToken->image[0] = '\0';
-      eofToken->beginLine = tm->input_stream->endLine;
-      eofToken->beginColumn = tm->input_stream->endColumn;
-      eofToken->endLine = tm->input_stream->endLine;
-      eofToken->endColumn = tm->input_stream->endColumn;
-      return eofToken;
-    }
-
-    /* 读取当前字符 */
-    tm->curChar = CharStream_ReadChar(tm->input_stream);
-
-    /* 重置匹配状态 */
-    tm->jjmatchedKind = 0;
-    tm->jjmatchedPos = -1;
-    memset(tm->image, 0, 256);
-
-    /* 执行 DFA 状态机进行词法分析 */
-    Simple2TokenManager_jjMoveStringLiteralDfa0_0(tm);
-
-    /* 处理 SKIP tokens */
-    if (tm->jjmatchedKind == SKIP_SPACE ||
-        tm->jjmatchedKind == SKIP_TAB ||
-        tm->jjmatchedKind == SKIP_NEWLINE ||
-        tm->jjmatchedKind == SKIP_CR)
-    {
-      /* 跳过这个 token，继续下一个 */
-      continue;
-    }
-
-    /* 如果匹配到有效 token，返回它 */
-    if (tm->jjmatchedKind != 0 && tm->jjmatchedKind != 0x7fffffff)
-    {
-      /* 构造 token 的 image */
-      char charBuf[2];
-      charBuf[0] = tm->curChar;
-      charBuf[1] = '\0';
-      strcpy(tm->image, charBuf);
-
-      return Simple2TokenManager_FillToken(tm);
-    }
-
-    /* 如果没有匹配到任何东西，报错 */
-    fprintf(stderr, "Unexpected character: '%c' (ASCII %d) at line %d, column %d\n",
-            (tm->curChar >= 32 && tm->curChar < 127) ? tm->curChar : '?',
-            (int)(unsigned char)tm->curChar,
-            tm->input_stream->endLine, tm->input_stream->endColumn);
-  }
-}
-
-/* Lexer state names */
-const char *lexStateNames[] = {"DEFAULT"};
-
-Simple2TokenManager *Simple2TokenManager_New(CharStream *stream)
-{
-  if (!stream)
-    return NULL;
-
-  Simple2TokenManager *tm = (Simple2TokenManager *)malloc(sizeof(Simple2TokenManager));
-  if (!tm)
-    return NULL;
-
+Simple2TokenManager* Simple2TokenManager_New(CharStream *stream) {
+  Simple2TokenManager *tm = (Simple2TokenManager*)malloc(sizeof(Simple2TokenManager));
+  if (!tm) return NULL;
+  
   memset(tm, 0, sizeof(Simple2TokenManager));
   tm->input_stream = stream;
   tm->debugStream = stderr;
   tm->curLexState = 0;
-  tm->image = (char *)malloc(256);
-  if (!tm->image)
-  {
+  tm->jjround = 0;
+  tm->jjmatchedPos = -1;
+  tm->jjmatchedKind = 0x7fffffff;
+  tm->curChar = 0;
+  tm->image = (char*)malloc(1024);
+  if (!tm->image) {
     free(tm);
     return NULL;
   }
   tm->jjimageLen = 0;
+  tm->lengthOfMatch = 0;
+  
+  tm->errorHandler = (ErrorHandler*)malloc(sizeof(ErrorHandler));
+  if (!tm->errorHandler) {
+    free(tm->image);
+    free(tm);
+    return NULL;
+  }
+  tm->errorHandler->errorCount = 0;
+  tm->errorHandler->debugStream = stderr;
+  
   return tm;
 }
 
-void Simple2TokenManager_Delete(Simple2TokenManager *tm)
-{
-  if (!tm)
-    return;
-  if (tm->image)
-    free(tm->image);
+void Simple2TokenManager_Delete(Simple2TokenManager *tm) {
+  if (!tm) return;
+  if (tm->image) free(tm->image);
+  if (tm->tokenBeingMatched) Token_Delete(tm->tokenBeingMatched);
+  if (tm->errorHandler) free(tm->errorHandler);
   free(tm);
 }
 
-int Simple2TokenManager_jjStopAtPos(Simple2TokenManager *tm, int pos, int kind)
-{
-  tm->jjmatchedKind = kind;
-  tm->jjmatchedPos = pos;
-  return pos + 1;
-}
-
-int Simple2TokenManager_jjMoveStringLiteralDfa0_0(Simple2TokenManager *tm)
-{
-  if (!tm)
-    return 1;
-
-  switch (tm->curChar)
-  {
-  case ' ': /* space */
-    return Simple2TokenManager_jjStopAtPos(tm, 0, SKIP_SPACE);
-  case '\t': /* tab */
-    return Simple2TokenManager_jjStopAtPos(tm, 0, SKIP_TAB);
-  case '\n': /* newline */
-    return Simple2TokenManager_jjStopAtPos(tm, 0, SKIP_NEWLINE);
-  case '\r': /* carriage return */
-    return Simple2TokenManager_jjStopAtPos(tm, 0, SKIP_CR);
-  case '{': /* left brace */
-    return Simple2TokenManager_jjStopAtPos(tm, 0, LBRACE);
-  case '}': /* right brace */
-    return Simple2TokenManager_jjStopAtPos(tm, 0, RBRACE);
-  default:
-    return 1;
+void Simple2TokenManager_SetDebugStream(Simple2TokenManager *tm, FILE *ds) {
+  if (tm) {
+    tm->debugStream = ds;
+    if (tm->errorHandler) tm->errorHandler->debugStream = ds;
   }
 }
 
-/** Token literal values. */
+Token* Simple2TokenManager_GetNextToken(Simple2TokenManager *tm) {
+  Token *matchedToken = NULL;
+  int c;
+  
+  if (!tm || !tm->input_stream) {
+    fprintf(tm ? tm->debugStream : stderr, "ERROR: TokenManager or input_stream is NULL\n");
+    return NULL;
+  }
+  
+  while (1) {
+    
+    if (CharStream_EndOfInput(tm->input_stream)) {
+      fprintf(stderr, "[TokenMgr] EOF reached\n");
+      matchedToken = Token_New(0, "EOF");
+      if (matchedToken) {
+        matchedToken->kind = 0;
+        matchedToken->beginLine = tm->input_stream->beginLine;
+        matchedToken->endLine = tm->input_stream->endLine;
+        matchedToken->beginColumn = tm->input_stream->beginColumn;
+        matchedToken->endColumn = tm->input_stream->endColumn;
+        fprintf(stderr, "[TokenMgr] Created EOF token with kind=%d\n", matchedToken->kind);
+      }
+      return matchedToken;
+    }
+    
+    
+    CharStream_ResetBuffer(tm->input_stream);
+    tm->curChar = CharStream_BeginToken(tm->input_stream);
+    fprintf(stderr, "[TokenMgr] Read char: '%c' (ASCII %d)\n", 
+            isprint(tm->curChar) ? tm->curChar : '?', tm->curChar);
+    
+    tm->jjmatchedKind = 0x7fffffff;
+    tm->jjmatchedPos = -1;
+    
+    
+    switch (tm->curChar) {
+      case '\n':  /* Token kind 1 */
+        fprintf(stderr, "[TokenMgr] Creating NEWLINE token (kind=1)\n");
+        tm->jjmatchedKind = 1;
+        matchedToken = Token_New(1, "\\n");
+        break;
+      
+      case '\r':  /* Token kind 2 */
+        fprintf(stderr, "[TokenMgr] Creating CR token (kind=2)\n");
+        tm->jjmatchedKind = 2;
+        matchedToken = Token_New(2, "\\r");
+        break;
+      
+      case '{':   /* Token kind 3 */
+        fprintf(stderr, "[TokenMgr] Creating LBRACE token (kind=3)\n");
+        tm->jjmatchedKind = 3;
+        matchedToken = Token_New(3, "{");
+        break;
+      
+      case '}':   /* Token kind 4 */
+        fprintf(stderr, "[TokenMgr] Creating RBRACE token (kind=4)\n");
+        tm->jjmatchedKind = 4;
+        matchedToken = Token_New(4, "}");
+        break;
+      
+      case ' ':   
+      case '\t':  
+        fprintf(stderr, "[TokenMgr] Skipping whitespace\n");
+        continue;  
+      
+      default:
+        if (!isspace(tm->curChar)) {
+          fprintf(stderr, "[TokenMgr] Skipping unexpected character '%c'\n", 
+                  isprint(tm->curChar) ? tm->curChar : '?');
+        }
+        continue;  
+    }
+    
+    
+    if (tm->jjmatchedKind != 0x7fffffff && matchedToken) {
+      matchedToken->beginLine = tm->input_stream->beginLine;
+      matchedToken->endLine = tm->input_stream->endLine;
+      matchedToken->beginColumn = tm->input_stream->beginColumn;
+      matchedToken->endColumn = tm->input_stream->endColumn;
+      fprintf(stderr, "[TokenMgr] Returning token with kind=%d, image='%s'\n", 
+              matchedToken->kind, matchedToken->image ? matchedToken->image : "");
+      return matchedToken;
+    }
+  }
+  
+  return NULL;
+}

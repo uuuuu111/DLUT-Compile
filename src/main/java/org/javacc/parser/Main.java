@@ -283,16 +283,14 @@ private static void printOptionInfo(OptionType filter, OptionInfo optionInfo, in
 			Options.setStringOption(Options.NONUSER_OPTION__PARSER_NAME, JavaCCGlobals.cu_name);
 			OtherFilesGenCPP.start();
 		} else if(isCOutput) { 
-      if (isBuildParser) {
-        new ParseGenC().start();   // c
-      }
-      if (isBuildParser) {
-          new LexGenC().start();     // c
-      }
+      
+      new ParseGenC().start(isBuildParser);   // c
 
-      Options.setStringOption(Options.NONUSER_OPTION__PARSER_NAME,
-                              JavaCCGlobals.cu_name);
-      OtherFilesGenC.start();        
+      new LexGenC().start();     // c
+
+      OtherFilesGenC otherFiles = new OtherFilesGenC();
+      otherFiles.start();    
+
     } else {
 			unhandledLanguageExit(outputLanguage);
 		}

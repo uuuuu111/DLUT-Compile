@@ -33,6 +33,11 @@
     "simple3constants.h": "c",
     "simple3tokenmanager.h": "c",
     "cstdlib": "c",
-    "simple3.h": "c"
+    "simple3.h": "c",
+    "ctype.h": "c",
+    "simple1tokenmanagernull": "cpp",
+    "simple1parser.h": "c",
+    "simple3parser.h": "c",
+    "parseexception.h": "c"
   }
 }

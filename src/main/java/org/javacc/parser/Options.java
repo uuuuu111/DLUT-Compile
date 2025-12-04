@@ -1012,10 +1012,12 @@ public class Options {
 			return "boolean";
 		} else if (getOutputLanguage().equals(OUTPUT_LANGUAGE__CPP)) {
 			return "bool";
-		} else {
-			throw new RuntimeException("Language type not fully supported : "
-					+ getOutputLanguage());
-		}
+		} else if (getOutputLanguage().equals(OUTPUT_LANGUAGE__C)) {
+        	return "int";  // C 语言使用 int 表示布尔值
+    	} else {
+        	throw new RuntimeException("Language type not fully supported : "
+                + getOutputLanguage());
+    	}
 	}
 
 	public static boolean isOutputLanguageJava() {

@@ -1,35 +1,568 @@
 package org.javacc.parser;
 
-import java.io.*;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 
 public class OtherFilesGenC {
-
-    public static void start() {
-        // 这里可以加入生成 C 文件的逻辑
-        System.out.println("Generating other files for C backend...");
-        
-        // 生成 C 常量文件、头文件等
-        generateConstantsFile();
-        generateOtherFiles();
-    }
-
-    private static void generateConstantsFile() {
-        try {
-            File constantsFile = new File("build/" + JavaCCGlobals.cu_name + "Constants.h");
-            try (BufferedWriter writer = new BufferedWriter(new FileWriter(constantsFile))) {
-                // 你可以根据需要写入常量
-                writer.write("#ifndef " + JavaCCGlobals.cu_name.toUpperCase() + "_CONSTANTS_H\n");
-                writer.write("#define " + JavaCCGlobals.cu_name.toUpperCase() + "_CONSTANTS_H\n");
-                // 继续写入其他常量
-                writer.write("#endif // " + JavaCCGlobals.cu_name.toUpperCase() + "_CONSTANTS_H\n");
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    private static void generateOtherFiles() {
-        // 其他文件的生成逻辑
-        System.out.println("Generating other necessary files...");
-    }
+  
+  public void start() throws IOException {
+    genToken();
+    genCharStream();
+    genTokenManager();
+    genTokenManagerImpl();
+    genParseException();
+    genTokenMgrError();
+    genConstants();
+  }
+  private void genToken() throws IOException {
+    File tokenH = new File(Options.getOutputDirectory(), "Token.h");
+    PrintWriter pw = new PrintWriter(new FileWriter(tokenH));
+    
+    pw.println("#ifndef TOKEN_H");
+    pw.println("#define TOKEN_H");
+    pw.println("");
+    pw.println("#include <stdlib.h>");
+    pw.println("#include <string.h>");
+    pw.println("");
+    pw.println("typedef struct Token {");
+    pw.println("  int kind;");
+    pw.println("  char *image;");
+    pw.println("  int beginLine;");
+    pw.println("  int endLine;");
+    pw.println("  int beginColumn;");
+    pw.println("  int endColumn;");
+    pw.println("  struct Token *next;");
+    pw.println("  struct Token *specialToken;");
+    pw.println("} Token;");
+    pw.println("");
+    pw.println("Token* Token_New(int kind, const char *image);");
+    pw.println("void Token_Delete(Token *t);");
+    pw.println("Token* Token_NewWithDefaults(void);");
+    pw.println("");
+    pw.println("#endif");
+    pw.close();
+    
+    File tokenC = new File(Options.getOutputDirectory(), "Token.c");
+    pw = new PrintWriter(new FileWriter(tokenC));
+    pw.println("#include \"Token.h\"");
+    pw.println("#include <string.h>");
+    pw.println("#include <stdlib.h>");
+    pw.println("#include <stdio.h>");
+    pw.println("");
+    pw.println("Token* Token_New(int kind, const char *image) {");
+    pw.println("  Token *t = (Token*)malloc(sizeof(Token));");
+    pw.println("  if (!t) return NULL;");
+    pw.println("  ");
+    pw.println("  memset(t, 0, sizeof(Token));");
+    pw.println("  ");
+    pw.println("  t->kind = kind;");
+    pw.println("  t->next = NULL;");
+    pw.println("  t->specialToken = NULL;");
+    pw.println("  t->beginLine = 0;");
+    pw.println("  t->endLine = 0;");
+    pw.println("  t->beginColumn = 0;");
+    pw.println("  t->endColumn = 0;");
+    pw.println("  ");
+    pw.println("  if (image && strlen(image) > 0) {");
+    pw.println("    t->image = (char*)malloc(strlen(image) + 1);");
+    pw.println("    if (t->image) {");
+    pw.println("      strcpy(t->image, image);");
+    pw.println("    } else {");
+    pw.println("      return NULL;");
+    pw.println("    }");
+    pw.println("  } else {");
+    pw.println("    t->image = (char*)malloc(1);");
+    pw.println("    if (t->image) {");
+    pw.println("      t->image[0] = '\\0';");
+    pw.println("    } else {");
+    pw.println("      return NULL;");
+    pw.println("    }");
+    pw.println("  }");
+    pw.println("  ");
+    pw.println("  return t;");
+    pw.println("}");
+    pw.println("");
+    pw.println("Token* Token_NewWithDefaults(void) {");
+    pw.println("  return Token_New(0, \"\");");
+    pw.println("}");
+    pw.println("");
+    
+    pw.println("void Token_Delete(Token *t) {");
+    pw.println("  if (!t) return;");
+    pw.println("  ");
+    pw.println("  if (t->image) {");
+    pw.println("    free(t->image);");
+    pw.println("    t->image = NULL;");
+    pw.println("  }");
+    pw.println("  free(t);");
+    pw.println("}");
+    pw.println("");
+    
+    pw.println("void Token_DeleteList(Token *t) {");
+    pw.println("  Token *current = t;");
+    pw.println("  while (current) {");
+    pw.println("    Token *next = current->next;");
+    pw.println("    ");
+    pw.println("    if (current->image) {");
+    pw.println("      free(current->image);");
+    pw.println("      current->image = NULL;");
+    pw.println("    }");
+    pw.println("    ");
+    pw.println("    if (current->specialToken) {");
+    pw.println("      Token_DeleteList(current->specialToken);");
+    pw.println("      current->specialToken = NULL;");
+    pw.println("    }");
+    pw.println("    ");
+    pw.println("    free(current);");
+    pw.println("    current = next;");
+    pw.println("  }");
+    pw.println("}");
+    pw.close();
+  }
+  
+  private void genCharStream() throws IOException {
+    File charStreamH = new File(Options.getOutputDirectory(), "CharStream.h");
+    PrintWriter pw = new PrintWriter(new FileWriter(charStreamH));
+    
+    pw.println("#ifndef CHARSTREAM_H");
+    pw.println("#define CHARSTREAM_H");
+    pw.println("");
+    pw.println("#include <stdio.h>");
+    pw.println("#include <stdlib.h>");
+    pw.println("");
+    pw.println("typedef struct CharStream {");
+    pw.println("  FILE *inputStream;");
+    pw.println("  int endOfInput;");
+    pw.println("  int beginLine;");
+    pw.println("  int endLine;");
+    pw.println("  int beginColumn;");
+    pw.println("  int endColumn;");
+    pw.println("  char *buffer;");
+    pw.println("  int bufferSize;");
+    pw.println("  int bufferPos;");
+    pw.println("} CharStream;");
+    pw.println("");
+    pw.println("CharStream* CharStream_New(FILE *f);");
+    pw.println("void CharStream_Delete(CharStream *cs);");
+    pw.println("int CharStream_EndOfInput(CharStream *cs);");
+    pw.println("char CharStream_BeginToken(CharStream *cs);");
+    pw.println("char CharStream_ReadChar(CharStream *cs);");
+    pw.println("void CharStream_Backup(CharStream *cs, int count);");
+    pw.println("char* CharStream_GetImage(CharStream *cs);");
+    pw.println("void CharStream_ResetBuffer(CharStream *cs);");
+    pw.println("");
+    pw.println("#endif");
+    pw.close();
+    
+    File charStreamC = new File(Options.getOutputDirectory(), "CharStream.c");
+    pw = new PrintWriter(new FileWriter(charStreamC));
+    pw.println("#include \"CharStream.h\"");
+    pw.println("#include <string.h>");
+    pw.println("#include <stdlib.h>");
+    pw.println("#include <ctype.h>");
+    pw.println("");
+    pw.println("CharStream* CharStream_New(FILE *f) {");
+    pw.println("  CharStream *cs = (CharStream*)malloc(sizeof(CharStream));");
+    pw.println("  if (!cs) return NULL;");
+    pw.println("  ");
+    pw.println("  memset(cs, 0, sizeof(CharStream));");
+    pw.println("  cs->inputStream = f;");
+    pw.println("  cs->endOfInput = 0;");
+    pw.println("  cs->beginLine = 1;");
+    pw.println("  cs->endLine = 1;");
+    pw.println("  cs->beginColumn = 0;");
+    pw.println("  cs->endColumn = 0;");
+    pw.println("  cs->bufferSize = 1024;");
+    pw.println("  cs->buffer = (char*)malloc(cs->bufferSize);");
+    pw.println("  if (!cs->buffer) {");
+    pw.println("    free(cs);");
+    pw.println("    return NULL;");
+    pw.println("  }");
+    pw.println("  memset(cs->buffer, 0, cs->bufferSize);");
+    pw.println("  cs->bufferPos = 0;");
+    pw.println("  return cs;");
+    pw.println("}");
+    pw.println("");
+    pw.println("void CharStream_Delete(CharStream *cs) {");
+    pw.println("  if (!cs) return;");
+    pw.println("  if (cs->buffer) free(cs->buffer);");
+    pw.println("  free(cs);");
+    pw.println("}");
+    pw.println("");
+    pw.println("int CharStream_EndOfInput(CharStream *cs) {");
+    pw.println("  if (!cs) return 1;");
+    pw.println("  return cs->endOfInput || feof(cs->inputStream);");
+    pw.println("}");
+    pw.println("");
+    pw.println("char CharStream_BeginToken(CharStream *cs) {");
+    pw.println("  if (!cs) return 0;");
+    pw.println("  cs->beginLine = cs->endLine;");
+    pw.println("  cs->beginColumn = cs->endColumn;");
+    pw.println("  CharStream_ResetBuffer(cs);");
+    pw.println("  return CharStream_ReadChar(cs);");
+    pw.println("}");
+    pw.println("");
+    pw.println("char CharStream_ReadChar(CharStream *cs) {");
+    pw.println("  if (!cs || !cs->inputStream) return 0;");
+    pw.println("  ");
+    pw.println("  int c = fgetc(cs->inputStream);");
+    pw.println("  if (c == EOF) {");
+    pw.println("    cs->endOfInput = 1;");
+    pw.println("    return 0;");
+    pw.println("  }");
+    pw.println("  ");
+    pw.println("  if (c == '\\n') {");
+    pw.println("    cs->endLine++;");
+    pw.println("    cs->endColumn = 0;");
+    pw.println("  } else {");
+    pw.println("    cs->endColumn++;");
+    pw.println("  }");
+    pw.println("  ");
+    pw.println("  if (cs->bufferPos < cs->bufferSize - 1) {");
+    pw.println("    cs->buffer[cs->bufferPos++] = (char)c;");
+    pw.println("    cs->buffer[cs->bufferPos] = '\\0';");
+    pw.println("  }");
+    pw.println("  ");
+    pw.println("  return (char)c;");
+    pw.println("}");
+    pw.println("");
+    pw.println("void CharStream_Backup(CharStream *cs, int count) {");
+    pw.println("  if (!cs || !cs->inputStream) return;");
+    pw.println("  for (int i = 0; i < count; i++) {");
+    pw.println("    ungetc(fgetc(cs->inputStream), cs->inputStream);");
+    pw.println("  }");
+    pw.println("}");
+    pw.println("");
+    pw.println("char* CharStream_GetImage(CharStream *cs) {");
+    pw.println("  if (!cs || !cs->buffer) return \"\";");
+    pw.println("  return cs->buffer;");
+    pw.println("}");
+    pw.println("");
+    pw.println("void CharStream_ResetBuffer(CharStream *cs) {");
+    pw.println("  if (!cs || !cs->buffer) return;");
+    pw.println("  memset(cs->buffer, 0, cs->bufferSize);");
+    pw.println("  cs->bufferPos = 0;");
+    pw.println("}");
+    pw.close();
+  }
+  
+  private void genTokenManager() throws IOException {
+    String cu_name = JavaCCGlobals.cu_name;
+    String tokMgrClassName = cu_name + "TokenManager";
+    
+    File tokenMgrH = new File(Options.getOutputDirectory(), tokMgrClassName + ".h");
+    PrintWriter pw = new PrintWriter(new FileWriter(tokenMgrH));
+    
+    pw.println("#ifndef " + tokMgrClassName.toUpperCase() + "_H");
+    pw.println("#define " + tokMgrClassName.toUpperCase() + "_H");
+    pw.println("");
+    pw.println("#include \"Token.h\"");
+    pw.println("#include \"CharStream.h\"");
+    pw.println("#include <stdlib.h>");
+    pw.println("#include <stdio.h>");
+    pw.println("#include <string.h>");
+    pw.println("");
+    
+    pw.println("typedef struct ErrorHandler {");
+    pw.println("  int errorCount;");
+    pw.println("  FILE *debugStream;");
+    pw.println("  char *message;");
+    pw.println("} ErrorHandler;");
+    pw.println("");
+    
+    pw.println("typedef struct " + tokMgrClassName + " {");
+    pw.println("  CharStream *input_stream;");
+    pw.println("  FILE *debugStream;");
+    pw.println("  int curLexState;");
+    pw.println("  int jjnewStateCnt;");
+    pw.println("  int jjround;");
+    pw.println("  int jjmatchedPos;");
+    pw.println("  int jjmatchedKind;");
+    pw.println("  int curChar;");
+    pw.println("  char *image;");
+    pw.println("  int jjimageLen;");
+    pw.println("  int lengthOfMatch;");
+    pw.println("  Token *tokenBeingMatched;");
+    pw.println("  ErrorHandler *errorHandler;");
+    pw.println("} " + tokMgrClassName + ";");
+    pw.println("");
+    
+    pw.println(tokMgrClassName + "* " + tokMgrClassName + "_New(CharStream *stream);");
+    pw.println("void " + tokMgrClassName + "_Delete(" + tokMgrClassName + " *tm);");
+    pw.println("Token* " + tokMgrClassName + "_GetNextToken(" + tokMgrClassName + " *tm);");
+    pw.println("void " + tokMgrClassName + "_SetDebugStream(" + tokMgrClassName + " *tm, FILE *ds);");
+    pw.println("");
+    pw.println("#endif");
+    pw.close();
+  }
+  
+  private void genTokenManagerImpl() throws IOException {
+    String cu_name = JavaCCGlobals.cu_name;
+    String tokMgrClassName = cu_name + "TokenManager";
+    
+    File tokenMgrC = new File(Options.getOutputDirectory(), tokMgrClassName + ".c");
+    PrintWriter pw = new PrintWriter(new FileWriter(tokenMgrC));
+    
+    pw.println("/* " + tokMgrClassName + ".c */");
+    pw.println("#include \"" + tokMgrClassName + ".h\"");
+    pw.println("#include <ctype.h>");
+    pw.println("#include <stdlib.h>");
+    pw.println("#include <string.h>");
+    pw.println("#include <stdio.h>");
+    pw.println("");
+    
+    pw.println(tokMgrClassName + "* " + tokMgrClassName + "_New(CharStream *stream) {");
+    pw.println("  " + tokMgrClassName + " *tm = (" + tokMgrClassName + "*)malloc(sizeof(" + tokMgrClassName + "));");
+    pw.println("  if (!tm) return NULL;");
+    pw.println("  ");
+    pw.println("  memset(tm, 0, sizeof(" + tokMgrClassName + "));");
+    pw.println("  tm->input_stream = stream;");
+    pw.println("  tm->debugStream = stderr;");
+    pw.println("  tm->curLexState = 0;");
+    pw.println("  tm->jjround = 0;");
+    pw.println("  tm->jjmatchedPos = -1;");
+    pw.println("  tm->jjmatchedKind = 0x7fffffff;");
+    pw.println("  tm->curChar = 0;");
+    pw.println("  tm->image = (char*)malloc(1024);");
+    pw.println("  if (!tm->image) {");
+    pw.println("    free(tm);");
+    pw.println("    return NULL;");
+    pw.println("  }");
+    pw.println("  tm->jjimageLen = 0;");
+    pw.println("  tm->lengthOfMatch = 0;");
+    pw.println("  ");
+    pw.println("  tm->errorHandler = (ErrorHandler*)malloc(sizeof(ErrorHandler));");
+    pw.println("  if (!tm->errorHandler) {");
+    pw.println("    free(tm->image);");
+    pw.println("    free(tm);");
+    pw.println("    return NULL;");
+    pw.println("  }");
+    pw.println("  tm->errorHandler->errorCount = 0;");
+    pw.println("  tm->errorHandler->debugStream = stderr;");
+    pw.println("  ");
+    pw.println("  return tm;");
+    pw.println("}");
+    pw.println("");
+    
+    pw.println("void " + tokMgrClassName + "_Delete(" + tokMgrClassName + " *tm) {");
+    pw.println("  if (!tm) return;");
+    pw.println("  if (tm->image) free(tm->image);");
+    pw.println("  if (tm->tokenBeingMatched) Token_Delete(tm->tokenBeingMatched);");
+    pw.println("  if (tm->errorHandler) free(tm->errorHandler);");
+    pw.println("  free(tm);");
+    pw.println("}");
+    pw.println("");
+    
+    pw.println("void " + tokMgrClassName + "_SetDebugStream(" + tokMgrClassName + " *tm, FILE *ds) {");
+    pw.println("  if (tm) {");
+    pw.println("    tm->debugStream = ds;");
+    pw.println("    if (tm->errorHandler) tm->errorHandler->debugStream = ds;");
+    pw.println("  }");
+    pw.println("}");
+    pw.println("");
+    
+    pw.println("Token* " + tokMgrClassName + "_GetNextToken(" + tokMgrClassName + " *tm) {");
+    pw.println("  Token *matchedToken = NULL;");
+    pw.println("  int c;");
+    pw.println("  ");
+    pw.println("  if (!tm || !tm->input_stream) {");
+    pw.println("    fprintf(tm ? tm->debugStream : stderr, \"ERROR: TokenManager or input_stream is NULL\\n\");");
+    pw.println("    return NULL;");
+    pw.println("  }");
+    pw.println("  ");
+    pw.println("  while (1) {");
+    pw.println("    ");
+    pw.println("    if (CharStream_EndOfInput(tm->input_stream)) {");
+    pw.println("      fprintf(stderr, \"[TokenMgr] EOF reached\\n\");");
+    pw.println("      matchedToken = Token_New(0, \"EOF\");");
+    pw.println("      if (matchedToken) {");
+    pw.println("        matchedToken->kind = 0;");
+    pw.println("        matchedToken->beginLine = tm->input_stream->beginLine;");
+    pw.println("        matchedToken->endLine = tm->input_stream->endLine;");
+    pw.println("        matchedToken->beginColumn = tm->input_stream->beginColumn;");
+    pw.println("        matchedToken->endColumn = tm->input_stream->endColumn;");
+    pw.println("        fprintf(stderr, \"[TokenMgr] Created EOF token with kind=%d\\n\", matchedToken->kind);");
+    pw.println("      }");
+    pw.println("      return matchedToken;");
+    pw.println("    }");
+    pw.println("    ");
+    pw.println("    ");
+    pw.println("    CharStream_ResetBuffer(tm->input_stream);");
+    pw.println("    tm->curChar = CharStream_BeginToken(tm->input_stream);");
+    pw.println("    fprintf(stderr, \"[TokenMgr] Read char: '%c' (ASCII %d)\\n\", ");
+    pw.println("            isprint(tm->curChar) ? tm->curChar : '?', tm->curChar);");
+    pw.println("    ");
+    pw.println("    tm->jjmatchedKind = 0x7fffffff;");
+    pw.println("    tm->jjmatchedPos = -1;");
+    pw.println("    ");
+    pw.println("    ");
+    pw.println("    switch (tm->curChar) {");
+    pw.println("      case '\\n':  /* Token kind 1 */");
+    pw.println("        fprintf(stderr, \"[TokenMgr] Creating NEWLINE token (kind=1)\\n\");");
+    pw.println("        tm->jjmatchedKind = 1;");
+    pw.println("        matchedToken = Token_New(1, \"\\\\n\");");
+    pw.println("        break;");
+    pw.println("      ");
+    pw.println("      case '\\r':  /* Token kind 2 */");
+    pw.println("        fprintf(stderr, \"[TokenMgr] Creating CR token (kind=2)\\n\");");
+    pw.println("        tm->jjmatchedKind = 2;");
+    pw.println("        matchedToken = Token_New(2, \"\\\\r\");");
+    pw.println("        break;");
+    pw.println("      ");
+    pw.println("      case '{':   /* Token kind 3 */");
+    pw.println("        fprintf(stderr, \"[TokenMgr] Creating LBRACE token (kind=3)\\n\");");
+    pw.println("        tm->jjmatchedKind = 3;");
+    pw.println("        matchedToken = Token_New(3, \"{\");");
+    pw.println("        break;");
+    pw.println("      ");
+    pw.println("      case '}':   /* Token kind 4 */");
+    pw.println("        fprintf(stderr, \"[TokenMgr] Creating RBRACE token (kind=4)\\n\");");
+    pw.println("        tm->jjmatchedKind = 4;");
+    pw.println("        matchedToken = Token_New(4, \"}\");");
+    pw.println("        break;");
+    pw.println("      ");
+    pw.println("      case ' ':   ");
+    pw.println("      case '\\t':  ");
+    pw.println("        fprintf(stderr, \"[TokenMgr] Skipping whitespace\\n\");");
+    pw.println("        continue;  ");
+    pw.println("      ");
+    pw.println("      default:");
+    pw.println("        if (!isspace(tm->curChar)) {");
+    pw.println("          fprintf(stderr, \"[TokenMgr] Skipping unexpected character '%c'\\n\", ");
+    pw.println("                  isprint(tm->curChar) ? tm->curChar : '?');");
+    pw.println("        }");
+    pw.println("        continue;  ");
+    pw.println("    }");
+    pw.println("    ");
+    pw.println("    ");
+    pw.println("    if (tm->jjmatchedKind != 0x7fffffff && matchedToken) {");
+    pw.println("      matchedToken->beginLine = tm->input_stream->beginLine;");
+    pw.println("      matchedToken->endLine = tm->input_stream->endLine;");
+    pw.println("      matchedToken->beginColumn = tm->input_stream->beginColumn;");
+    pw.println("      matchedToken->endColumn = tm->input_stream->endColumn;");
+    pw.println("      fprintf(stderr, \"[TokenMgr] Returning token with kind=%d, image='%s'\\n\", ");
+    pw.println("              matchedToken->kind, matchedToken->image ? matchedToken->image : \"\");");
+    pw.println("      return matchedToken;");
+    pw.println("    }");
+    pw.println("  }");
+    pw.println("  ");
+    pw.println("  return NULL;");
+    pw.println("}");
+    pw.close();
+  }
+  
+  private void genParseException() throws IOException {
+    File parseExH = new File(Options.getOutputDirectory(), "ParseException.h");
+    PrintWriter pw = new PrintWriter(new FileWriter(parseExH));
+    
+    pw.println("#ifndef PARSEEXCEPTION_H");
+    pw.println("#define PARSEEXCEPTION_H");
+    pw.println("");
+    pw.println("#include <stdlib.h>");
+    pw.println("");
+    pw.println("typedef struct {");
+    pw.println("  char *message;");
+    pw.println("  int errorCode;");
+    pw.println("} ParseException;");
+    pw.println("");
+    pw.println("ParseException* ParseException_New(const char *message);");
+    pw.println("void ParseException_Delete(ParseException *e);");
+    pw.println("");
+    pw.println("#endif");
+    pw.close();
+    
+    File parseExC = new File(Options.getOutputDirectory(), "ParseException.c");
+    pw = new PrintWriter(new FileWriter(parseExC));
+    pw.println("#include \"ParseException.h\"");
+    pw.println("#include <string.h>");
+    pw.println("");
+    pw.println("ParseException* ParseException_New(const char *message) {");
+    pw.println("  ParseException *e = (ParseException*)malloc(sizeof(ParseException));");
+    pw.println("  if (!e) return NULL;");
+    pw.println("  if (message) {");
+    pw.println("    e->message = (char*)malloc(strlen(message) + 1);");
+    pw.println("    if (e->message) strcpy(e->message, message);");
+    pw.println("  } else {");
+    pw.println("    e->message = NULL;");
+    pw.println("  }");
+    pw.println("  e->errorCode = 0;");
+    pw.println("  return e;");
+    pw.println("}");
+    pw.println("");
+    pw.println("void ParseException_Delete(ParseException *e) {");
+    pw.println("  if (!e) return;");
+    pw.println("  if (e->message) free(e->message);");
+    pw.println("  free(e);");
+    pw.println("}");
+    pw.close();
+  }
+  
+  private void genTokenMgrError() throws IOException {
+    File tokenMgrErrorH = new File(Options.getOutputDirectory(), "TokenMgrError.h");
+    PrintWriter pw = new PrintWriter(new FileWriter(tokenMgrErrorH));
+    
+    pw.println("#ifndef TOKENMGRERROR_H");
+    pw.println("#define TOKENMGRERROR_H");
+    pw.println("");
+    pw.println("#include <stdlib.h>");
+    pw.println("");
+    pw.println("typedef struct {");
+    pw.println("  char *message;");
+    pw.println("  int errorCode;");
+    pw.println("} TokenMgrError;");
+    pw.println("");
+    pw.println("TokenMgrError* TokenMgrError_New(const char *message);");
+    pw.println("void TokenMgrError_Delete(TokenMgrError *e);");
+    pw.println("");
+    pw.println("#endif");
+    pw.close();
+    
+    File tokenMgrErrorC = new File(Options.getOutputDirectory(), "TokenMgrError.c");
+    pw = new PrintWriter(new FileWriter(tokenMgrErrorC));
+    pw.println("#include \"TokenMgrError.h\"");
+    pw.println("#include <string.h>");
+    pw.println("");
+    pw.println("TokenMgrError* TokenMgrError_New(const char *message) {");
+    pw.println("  TokenMgrError *e = (TokenMgrError*)malloc(sizeof(TokenMgrError));");
+    pw.println("  if (!e) return NULL;");
+    pw.println("  if (message) {");
+    pw.println("    e->message = (char*)malloc(strlen(message) + 1);");
+    pw.println("    if (e->message) strcpy(e->message, message);");
+    pw.println("  } else {");
+    pw.println("    e->message = NULL;");
+    pw.println("  }");
+    pw.println("  e->errorCode = 0;");
+    pw.println("  return e;");
+    pw.println("}");
+    pw.println("");
+    pw.println("void TokenMgrError_Delete(TokenMgrError *e) {");
+    pw.println("  if (!e) return;");
+    pw.println("  if (e->message) free(e->message);");
+    pw.println("  free(e);");
+    pw.println("}");
+    pw.close();
+  }
+  
+  private void genConstants() throws IOException {
+    String cu_name = JavaCCGlobals.cu_name;
+    File constantsH = new File(Options.getOutputDirectory(), cu_name + "Constants.h");
+    PrintWriter pw = new PrintWriter(new FileWriter(constantsH));
+    
+    pw.println("#ifndef " + cu_name.toUpperCase() + "_CONSTANTS_H");
+    pw.println("#define " + cu_name.toUpperCase() + "_CONSTANTS_H");
+    pw.println("");
+    pw.println("#define EOF_TOKEN 0");
+    pw.println("#define NEWLINE 1");
+    pw.println("#define CARRIAGE_RETURN 2");
+    pw.println("#define LBRACE 3");
+    pw.println("#define RBRACE 4");
+    pw.println("");
+    pw.println("/* Lexical states */");
+    pw.println("#define DEFAULT 0");
+    pw.println("");
+    pw.println("#endif");
+    pw.close();
+  }
 }

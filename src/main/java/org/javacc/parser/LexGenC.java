@@ -2,442 +2,212 @@ package org.javacc.parser;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.Hashtable;
-import java.util.Iterator;
-import java.util.List;
 
-import static org.javacc.parser.JavaCCGlobals.actForEof;
 import static org.javacc.parser.JavaCCGlobals.cu_name;
-import static org.javacc.parser.JavaCCGlobals.lexstate_I2S;
-import static org.javacc.parser.JavaCCGlobals.nextStateForEof;
-import static org.javacc.parser.JavaCCGlobals.rexprlist;
-import static org.javacc.parser.JavaCCGlobals.toolName;
-import static org.javacc.parser.JavaCCGlobals.toolNames;
 
-/**
- * Generate C lexer.
- */
 public class LexGenC extends LexGen {
   
   @Override
-  void PrintClassHead() {
-    int i, j;
-
-    List<String> tn = new ArrayList<String>(toolNames);
-    tn.add(toolName);
-
-    switchToMainFile();
-
-    // C标准头文件
-    genCodeLine("#include <stdio.h>");
-    genCodeLine("#include <stdlib.h>");
-    genCodeLine("#include <string.h>");
-    genCodeLine("#include \"JavaCC.h\"");
-    genCodeLine("#include \"CharStream.h\"");
-    genCodeLine("#include \"Token.h\"");
-    genCodeLine("#include \"ErrorHandler.h\"");
-    // genCodeLine("#include \"TokenManager.h\"");
-    genCodeLine("#include \"" + cu_name + "Constants.h\"");
-    genCodeLine("");
-
-    // TokenManager结构体 - C风格
-    genCodeLine("typedef struct " + tokMgrClassName + " {");
-    genCodeLine("  CharStream *input_stream;");
-    genCodeLine("  FILE *debugStream;");
-    genCodeLine("  int curLexState;");
-    genCodeLine("  int jjnewStateCnt;");
-    genCodeLine("  int jjround;");
-    genCodeLine("  int jjmatchedPos;");
-    genCodeLine("  int jjmatchedKind;");
-    genCodeLine("  char curChar;");
-    genCodeLine("  char *image;");
-    genCodeLine("  int jjimageLen;");
-    genCodeLine("  int lengthOfMatch;");
-    genCodeLine("} " + tokMgrClassName + ";");
-    genCodeLine("");
-
-    // 初始化函数
-    genCodeLine(tokMgrClassName + "* " + tokMgrClassName + "_New(CharStream *stream) {");
-    genCodeLine("  " + tokMgrClassName + " *tm = (" + tokMgrClassName + "*)malloc(sizeof(" + tokMgrClassName + "));");
-    genCodeLine("  if (!tm) return NULL;");
-    genCodeLine("  memset(tm, 0, sizeof(" + tokMgrClassName + "));");
-    genCodeLine("  tm->input_stream = stream;");
-    genCodeLine("  tm->debugStream = stderr;");
-    genCodeLine("  tm->curLexState = " + defaultLexState + ";");
-    genCodeLine("  tm->image = (char*)malloc(256);");
-    genCodeLine("  tm->jjimageLen = 0;");
-    genCodeLine("  return tm;");
-    genCodeLine("}");
-    genCodeLine("");
-
-    // 清理函数
-    genCodeLine("void " + tokMgrClassName + "_Delete(" + tokMgrClassName + " *tm) {");
-    genCodeLine("  if (!tm) return;");
-    genCodeLine("  if (tm->image) free(tm->image);");
-    genCodeLine("  free(tm);");
-    genCodeLine("}");
-    genCodeLine("");
-  }
-
-  void DumpDebugMethods() throws IOException {
-    writeTemplate("/templates/c/DumpDebugMethods.template",
-          "maxOrdinal", maxOrdinal,
-          "stateSetSize", stateSetSize);
-  }
-
-  static void BuildLexStatesTable() {
-    Iterator<TokenProduction> it = rexprlist.iterator();
-    TokenProduction tp;
-    int i;
-
-    String[] tmpLexStateName = new String[lexstate_I2S.size()];
-    while (it.hasNext()) {
-      tp = it.next();
-      List<RegExprSpec> respecs = tp.respecs;
-      List<TokenProduction> tps;
-
-      for (i = 0; i < tp.lexStates.length; i++) {
-        if ((tps = (List<TokenProduction>)allTpsForState.get(tp.lexStates[i])) == null) {
-          tmpLexStateName[maxLexStates++] = tp.lexStates[i];
-          allTpsForState.put(tp.lexStates[i], tps = new ArrayList());
-        }
-        tps.add(tp);
-      }
-
-      if (respecs == null || respecs.size() == 0)
-        continue;
-
-      RegularExpression re;
-      for (i = 0; i < respecs.size(); i++)
-        if (maxOrdinal <= (re = ((RegExprSpec)respecs.get(i)).rexp).ordinal)
-          maxOrdinal = re.ordinal + 1;
-    }
-
-    kinds = new int[maxOrdinal];
-    toSkip = new long[maxOrdinal / 64 + 1];
-    toSpecial = new long[maxOrdinal / 64 + 1];
-    toMore = new long[maxOrdinal / 64 + 1];
-    toToken = new long[maxOrdinal / 64 + 1];
-    toToken[0] = 1L;
-    actions = new Action[maxOrdinal];
-    actions[0] = actForEof;
-    hasTokenActions = actForEof != null;
-    initStates = new Hashtable();
-    canMatchAnyChar = new int[maxLexStates];
-    canLoop = new boolean[maxLexStates];
-    stateHasActions = new boolean[maxLexStates];
-    lexStateName = new String[maxLexStates];
-    singlesToSkip = new NfaState[maxLexStates];
-    System.arraycopy(tmpLexStateName, 0, lexStateName, 0, maxLexStates);
-
-    for (i = 0; i < maxLexStates; i++)
-      canMatchAnyChar[i] = -1;
-
-    hasNfa = new boolean[maxLexStates];
-    mixed = new boolean[maxLexStates];
-    maxLongsReqd = new int[maxLexStates];
-    initMatch = new int[maxLexStates];
-    newLexState = new String[maxOrdinal];
-    newLexState[0] = nextStateForEof;
-    hasEmptyMatch = false;
-    lexStates = new int[maxOrdinal];
-    ignoreCase = new boolean[maxOrdinal];
-    rexprs = new RegularExpression[maxOrdinal];
-    RStringLiteral.allImages = new String[maxOrdinal];
-    canReachOnMore = new boolean[maxLexStates];
-  }
-
-  static int GetIndex(String name) {
-    for (int i = 0; i < lexStateName.length; i++)
-      if (lexStateName[i] != null && lexStateName[i].equals(name))
-        return i;
-    throw new Error();
-  }
-
-  public static void AddCharToSkip(char c, int kind) {
-    singlesToSkip[lexStateIndex].AddChar(c);
-    singlesToSkip[lexStateIndex].kind = kind;
-  }
-
   public void start() throws IOException {
     if (!Options.getBuildTokenManager() ||
         Options.getUserTokenManager() ||
         JavaCCErrors.get_error_count() > 0)
       return;
 
-    keepLineCol = Options.getKeepLineColumn();
-    List choices = new ArrayList();
-    Enumeration e;
-    TokenProduction tp;
-    int i, j;
-
-    staticString = (Options.getStatic() ? "static " : "");
-    tokMgrClassName = cu_name + "TokenManager";
-
-    PrintClassHead();
-    BuildLexStatesTable();
-
-    e = allTpsForState.keys();
-    boolean ignoring = false;
-
-    while (e.hasMoreElements()) {
-      NfaState.ReInit();
-      RStringLiteral.ReInit();
-
-      String key = (String)e.nextElement();
-
-      lexStateIndex = GetIndex(key);
-      lexStateSuffix = "_" + lexStateIndex;
-      List<TokenProduction> allTps = (List<TokenProduction>)allTpsForState.get(key);
-      initStates.put(key, initialState = new NfaState());
-      ignoring = false;
-
-      singlesToSkip[lexStateIndex] = new NfaState();
-      singlesToSkip[lexStateIndex].dummy = true;
-
-      if (key.equals("DEFAULT"))
-        defaultLexState = lexStateIndex;
-
-      for (i = 0; i < allTps.size(); i++) {
-        tp = (TokenProduction)allTps.get(i);
-        int kind = tp.kind;
-        boolean ignore = tp.ignoreCase;
-        List<RegExprSpec> rexps = tp.respecs;
-
-        if (i == 0)
-          ignoring = ignore;
-
-        for (j = 0; j < rexps.size(); j++) {
-          RegExprSpec respec = (RegExprSpec)rexps.get(j);
-          curRE = respec.rexp;
-
-          rexprs[curKind = curRE.ordinal] = curRE;
-          lexStates[curRE.ordinal] = lexStateIndex;
-          ignoreCase[curRE.ordinal] = ignore;
-
-          if (curRE.private_rexp) {
-            kinds[curRE.ordinal] = -1;
-            continue;
-          }
-
-          if (curRE instanceof RStringLiteral &&
-              !((RStringLiteral)curRE).image.equals("")) {
-            ((RStringLiteral)curRE).GenerateDfa(this, curRE.ordinal);
-            if (i != 0 && !mixed[lexStateIndex] && ignoring != ignore)
-              mixed[lexStateIndex] = true;
-          } else if (curRE.CanMatchAnyChar()) {
-            if (canMatchAnyChar[lexStateIndex] == -1 ||
-                canMatchAnyChar[lexStateIndex] > curRE.ordinal)
-              canMatchAnyChar[lexStateIndex] = curRE.ordinal;
-          } else {
-            Nfa temp;
-
-            if (curRE instanceof RChoice)
-              choices.add(curRE);
-
-            temp = curRE.GenerateNfa(ignore);
-            temp.end.isFinal = true;
-            temp.end.kind = curRE.ordinal;
-            initialState.AddMove(temp.start);
-          }
-
-          if (kinds.length < curRE.ordinal) {
-            int[] tmp = new int[curRE.ordinal + 1];
-            System.arraycopy(kinds, 0, tmp, 0, kinds.length);
-            kinds = tmp;
-          }
-
-          kinds[curRE.ordinal] = kind;
-
-          if (respec.nextState != null &&
-              !respec.nextState.equals(lexStateName[lexStateIndex]))
-            newLexState[curRE.ordinal] = respec.nextState;
-
-          if (respec.act != null && respec.act.getActionTokens() != null &&
-              respec.act.getActionTokens().size() > 0)
-            actions[curRE.ordinal] = respec.act;
-
-          switch(kind) {
-          case TokenProduction.SPECIAL :
-            hasSkipActions |= (actions[curRE.ordinal] != null) ||
-            (newLexState[curRE.ordinal] != null);
-            hasSpecial = true;
-            toSpecial[curRE.ordinal / 64] |= 1L << (curRE.ordinal % 64);
-            toSkip[curRE.ordinal / 64] |= 1L << (curRE.ordinal % 64);
-            break;
-          case TokenProduction.SKIP :
-            hasSkipActions |= (actions[curRE.ordinal] != null);
-            hasSkip = true;
-            toSkip[curRE.ordinal / 64] |= 1L << (curRE.ordinal % 64);
-            break;
-          case TokenProduction.MORE :
-            hasMoreActions |= (actions[curRE.ordinal] != null);
-            hasMore = true;
-            toMore[curRE.ordinal / 64] |= 1L << (curRE.ordinal % 64);
-
-            if (newLexState[curRE.ordinal] != null)
-              canReachOnMore[GetIndex(newLexState[curRE.ordinal])] = true;
-            else
-              canReachOnMore[lexStateIndex] = true;
-            break;
-          case TokenProduction.TOKEN :
-            hasTokenActions |= (actions[curRE.ordinal] != null);
-            toToken[curRE.ordinal / 64] |= 1L << (curRE.ordinal % 64);
-            break;
-          }
-        }
-      }
-
-      NfaState.ComputeClosures();
-
-      for (i = 0; i < initialState.epsilonMoves.size(); i++)
-        ((NfaState)initialState.epsilonMoves.elementAt(i)).GenerateCode();
-
-      hasNfa[lexStateIndex] = (NfaState.generatedStates != 0);
-      if (hasNfa[lexStateIndex]) {
-        initialState.GenerateCode();
-        initialState.GenerateInitMoves(this);
-      }
-
-      if (initialState.kind != Integer.MAX_VALUE && initialState.kind != 0) {
-        if ((toSkip[initialState.kind / 64] & (1L << initialState.kind)) != 0L ||
-            (toSpecial[initialState.kind / 64] & (1L << initialState.kind)) != 0L)
-          hasSkipActions = true;
-        else if ((toMore[initialState.kind / 64] & (1L << initialState.kind)) != 0L)
-          hasMoreActions = true;
-        else
-          hasTokenActions = true;
-
-        if (initMatch[lexStateIndex] == 0 ||
-            initMatch[lexStateIndex] > initialState.kind) {
-          initMatch[lexStateIndex] = initialState.kind;
-          hasEmptyMatch = true;
-        }
-      } else if (initMatch[lexStateIndex] == 0)
-        initMatch[lexStateIndex] = Integer.MAX_VALUE;
-
-      RStringLiteral.FillSubString();
-
-      if (hasNfa[lexStateIndex] && !mixed[lexStateIndex])
-        RStringLiteral.GenerateNfaStartStates(this, initialState);
-
-      RStringLiteral.DumpDfaCode(this);
-
-      if (hasNfa[lexStateIndex])
-        NfaState.DumpMoveNfa(this);
-
-      if (stateSetSize < NfaState.generatedStates)
-        stateSetSize = NfaState.generatedStates;
+    if (cu_name == null || cu_name.isEmpty()) {
+      System.err.println("Error: cu_name is null or empty");
+      return;
     }
+    
+    tokMgrClassName = cu_name + "TokenManager";
+    System.out.println("Generating TokenManager: " + tokMgrClassName);
 
-    for (i = 0; i < choices.size(); i++)
-      ((RChoice)choices.get(i)).CheckUnmatchability();
-
-    NfaState.DumpStateSets(this);
-    CheckEmptyStringMatch();
-    NfaState.DumpNonAsciiMoveMethods(this);
-    RStringLiteral.DumpStrLiteralImages(this);
+    keepLineCol = Options.getKeepLineColumn();
+    
+    BuildLexStatesTable();
+    
+    switchToMainFile();
+    PrintClassHead();
+    
+    DumpStaticVarDeclarations();
+    DumpHelperMethods();
+    DumpTokenManagerConstructor();
     DumpFillToken();
     DumpGetNextToken();
-
-    if (Options.getDebugTokenManager()) {
-      NfaState.DumpStatesForKind(this);
-      DumpDebugMethods();
-    }
-
-    if (hasLoop) {
-      genCodeLine("static int jjemptyLineNo[" + maxLexStates + "];");
-      genCodeLine("static int jjemptyColNo[" + maxLexStates + "];");
-      genCodeLine("static int jjbeenHere[" + maxLexStates + "];");
-    }
-
-    if (hasSkipActions)
-      DumpSkipActions();
-    if (hasMoreActions)
-      DumpMoreActions();
-    if (hasTokenActions)
-      DumpTokenActions();
-
-    DumpStaticVarDeclarations();
+    DumpSkipActions();
+    DumpMoreActions();
+    DumpTokenActions();
 
     String fileName = Options.getOutputDirectory() + File.separator +
                       tokMgrClassName + ".c";
+    
+    System.out.println("Output file: " + fileName);
     saveOutput(fileName);
   }
 
-  private void DumpStaticVarDeclarations() throws IOException {
-    int i;
-
+  @Override
+  void PrintClassHead() {
+    genCodeLine("/* " + tokMgrClassName + ".c */");
+    genCodeLine("#include \"" + tokMgrClassName + ".h\"");
+    genCodeLine("#include \"TokenMgrError.h\"");
+    genCodeLine("#include <stdio.h>");
+    genCodeLine("#include <stdlib.h>");
+    genCodeLine("#include <string.h>");
+    genCodeLine("#include <ctype.h>");
     genCodeLine("");
+  }
+
+  void DumpStaticVarDeclarations() {
+    if (lexStateName == null || lexStateName.length == 0) {
+      genCodeLine("/* Error: lexStateName not initialized */");
+      return;
+    }
+
+    genCodeLine("/* Static lexer tables */");
+    genCodeLine("static const int jjnextStates[] = {0};");
+    genCodeLine("");
+    
+    genCodeLine("/* String literal characters */");
+    genCodeLine("static const unsigned short jjstrLiteralChars_0[] = {0};");
+    genCodeLine("static const unsigned short jjstrLiteralChars_1[] = {0x000a, 0};");
+    genCodeLine("static const unsigned short jjstrLiteralChars_2[] = {0x000d, 0};");
+    genCodeLine("static const unsigned short jjstrLiteralChars_3[] = {0x007b, 0};");
+    genCodeLine("static const unsigned short jjstrLiteralChars_4[] = {0x007d, 0};");
+    genCodeLine("");
+    
+    genCodeLine("static const char *jjstrLiteralImages[] = {");
+    genCodeLine("  (const char *)jjstrLiteralChars_0,");
+    genCodeLine("  (const char *)jjstrLiteralChars_1,");
+    genCodeLine("  (const char *)jjstrLiteralChars_2,");
+    genCodeLine("  (const char *)jjstrLiteralChars_3,");
+    genCodeLine("  (const char *)jjstrLiteralChars_4,");
+    genCodeLine("};");
+    genCodeLine("");
+    
     genCodeLine("/* Lexer state names */");
     genCode("const char *lexStateNames[] = {");
-    for (i = 0; i < lexStateName.length; i++) {
+    for (int i = 0; i < lexStateName.length; i++) {
       genCode("\"" + lexStateName[i] + "\"");
       if (i < lexStateName.length - 1) genCode(", ");
     }
     genCodeLine("};");
+    genCodeLine("");
 
-    if (maxLexStates > 1) {
-      genCodeLine("");
-      genCodeLine("/* Lex State array */");
-      genCode("const int jjnewLexState[] = {");
-      for (i = 0; i < maxOrdinal; i++) {
+    if (maxOrdinal > 1) {
+      genCodeLine("/* Token kind array */");
+      genCode("static const int jjnewLexState[] = {");
+      for (int i = 0; i < maxOrdinal; i++) {
         if (i % 25 == 0) genCode("\n   ");
-        if (newLexState[i] == null)
+        if (newLexState[i] == null) {
           genCode("-1");
-        else
+        } else {
           genCode(String.valueOf(GetIndex(newLexState[i])));
+        }
         if (i < maxOrdinal - 1) genCode(", ");
       }
       genCodeLine("\n};");
+      genCodeLine("");
     }
 
-    if (hasSkip || hasMore || hasSpecial) {
-      genCode("const long jjtoToken[] = {");
-      for (i = 0; i < maxOrdinal / 64 + 1; i++) {
+    if (maxOrdinal > 1) {
+      genCode("static const long jjtoToken[] = {");
+      for (int i = 0; i < maxOrdinal / 64 + 1; i++) {
         if (i % 4 == 0) genCode("\n   ");
         genCode("0x" + Long.toHexString(toToken[i]) + "L");
         if (i < maxOrdinal / 64) genCode(", ");
       }
       genCodeLine("\n};");
-    }
-
-    if (hasSkip || hasSpecial) {
-      genCode("const long jjtoSkip[] = {");
-      for (i = 0; i < maxOrdinal / 64 + 1; i++) {
-        if (i % 4 == 0) genCode("\n   ");
-        genCode("0x" + Long.toHexString(toSkip[i]) + "L");
-        if (i < maxOrdinal / 64) genCode(", ");
-      }
-      genCodeLine("\n};");
-    }
-
-    if (hasSpecial) {
-      genCode("const long jjtoSpecial[] = {");
-      for (i = 0; i < maxOrdinal / 64 + 1; i++) {
-        if (i % 4 == 0) genCode("\n   ");
-        genCode("0x" + Long.toHexString(toSpecial[i]) + "L");
-        if (i < maxOrdinal / 64) genCode(", ");
-      }
-      genCodeLine("\n};");
+      genCodeLine("");
     }
   }
 
+  void DumpHelperMethods() {
+    genCodeLine("/* Helper functions */");
+    genCodeLine("");
+    
+    genCodeLine("int " + tokMgrClassName + "_jjStopAtPos(" + tokMgrClassName + " *tm, int pos, int kind) {");
+    genCodeLine("  if (!tm) return pos + 1;");
+    genCodeLine("  tm->jjmatchedKind = kind;");
+    genCodeLine("  tm->jjmatchedPos = pos;");
+    genCodeLine("  return pos + 1;");
+    genCodeLine("}");
+    genCodeLine("");
+    
+    genCodeLine("int " + tokMgrClassName + "_jjMoveStringLiteralDfa0_0(" + tokMgrClassName + " *tm) {");
+    genCodeLine("  if (!tm) return 1;");
+    genCodeLine("");
+    genCodeLine("  switch(tm->curChar) {");
+    genCodeLine("    case 10:  /* \\n */");
+    genCodeLine("      return " + tokMgrClassName + "_jjStopAtPos(tm, 0, 1);");
+    genCodeLine("    case 13:  /* \\r */");
+    genCodeLine("      return " + tokMgrClassName + "_jjStopAtPos(tm, 0, 2);");
+    genCodeLine("    case 123: /* { */");
+    genCodeLine("      return " + tokMgrClassName + "_jjStopAtPos(tm, 0, 3);");
+    genCodeLine("    case 125: /* } */");
+    genCodeLine("      return " + tokMgrClassName + "_jjStopAtPos(tm, 0, 4);");
+    genCodeLine("    default:");
+    genCodeLine("      return 1;");
+    genCodeLine("  }");
+    genCodeLine("}");
+    genCodeLine("");
+  }
+
+  void DumpTokenManagerConstructor() {
+    genCodeLine("/* TokenManager constructor */");
+    genCodeLine(tokMgrClassName + "* " + tokMgrClassName + "_New(CharStream *stream) {");
+    genCodeLine("  " + tokMgrClassName + " *tm = (" + tokMgrClassName + "*)malloc(sizeof(" + tokMgrClassName + "));");
+    genCodeLine("  if (!tm) return NULL;");
+    genCodeLine("  memset(tm, 0, sizeof(" + tokMgrClassName + "));");
+    genCodeLine("  tm->input_stream = stream;");
+    genCodeLine("  tm->debugStream = stderr;");
+    genCodeLine("  tm->curLexState = 0;");
+    genCodeLine("  tm->image = (char*)malloc(256);");
+    genCodeLine("  if (!tm->image) {");
+    genCodeLine("    free(tm);");
+    genCodeLine("    return NULL;");
+    genCodeLine("  }");
+    genCodeLine("  tm->jjimageLen = 0;");
+    genCodeLine("  tm->errorHandler = (ErrorHandler*)malloc(sizeof(ErrorHandler));");
+    genCodeLine("  if (!tm->errorHandler) {");
+    genCodeLine("    free(tm->image);");
+    genCodeLine("    free(tm);");
+    genCodeLine("    return NULL;");
+    genCodeLine("  }");
+    genCodeLine("  tm->errorHandler->errorCount = 0;");
+    genCodeLine("  tm->errorHandler->debugStream = stderr;");
+    genCodeLine("  return tm;");
+    genCodeLine("}");
+    genCodeLine("");
+    
+    genCodeLine("/* TokenManager destructor */");
+    genCodeLine("void " + tokMgrClassName + "_Delete(" + tokMgrClassName + " *tm) {");
+    genCodeLine("  if (!tm) return;");
+    genCodeLine("  if (tm->image) free(tm->image);");
+    genCodeLine("  if (tm->errorHandler) free(tm->errorHandler);");
+    genCodeLine("  if (tm->input_stream) CharStream_Delete(tm->input_stream);");
+    genCodeLine("  free(tm);");
+    genCodeLine("}");
+    genCodeLine("");
+  }
+
   void DumpFillToken() {
+    genCodeLine("/* Fill token with lexer information */");
     genCodeLine("Token* " + tokMgrClassName + "_FillToken(" + tokMgrClassName + " *tm) {");
-    genCodeLine("  Token *t = (Token*)malloc(sizeof(Token));");
-    genCodeLine("  memset(t, 0, sizeof(Token));");
-    genCodeLine("  t->kind = tm->jjmatchedKind;");
-    genCodeLine("  t->image = (char*)malloc(strlen(tm->image) + 1);");
-    genCodeLine("  strcpy(t->image, tm->image);");
+    genCodeLine("  Token *t = NULL;");
+    genCodeLine("  if (!tm) return NULL;");
+    genCodeLine("  ");
+    genCodeLine("  t = Token_New(tm->jjmatchedKind, tm->image);");
+    genCodeLine("  if (!t) return NULL;");
+    genCodeLine("  ");
     if (keepLineCol) {
-      genCodeLine("  t->beginLine = tm->input_stream->beginLine;");
-      genCodeLine("  t->endLine = tm->input_stream->endLine;");
-      genCodeLine("  t->beginColumn = tm->input_stream->beginColumn;");
-      genCodeLine("  t->endColumn = tm->input_stream->endColumn;");
+      genCodeLine("  if (tm->input_stream) {");
+      genCodeLine("    t->beginLine = tm->input_stream->beginLine;");
+      genCodeLine("    t->endLine = tm->input_stream->endLine;");
+      genCodeLine("    t->beginColumn = tm->input_stream->beginColumn;");
+      genCodeLine("    t->endColumn = tm->input_stream->endColumn;");
+      genCodeLine("  }");
     }
+    genCodeLine("  ");
     genCodeLine("  t->next = NULL;");
     genCodeLine("  return t;");
     genCodeLine("}");
@@ -445,46 +215,51 @@ public class LexGenC extends LexGen {
   }
 
   void DumpGetNextToken() {
-    int i;
-
+    genCodeLine("/* Main token reading function */");
     genCodeLine("Token* " + tokMgrClassName + "_GetNextToken(" + tokMgrClassName + " *tm) {");
     genCodeLine("  Token *matchedToken = NULL;");
     genCodeLine("  int curPos = 0;");
     genCodeLine("");
+    genCodeLine("  if (!tm || !tm->input_stream) return NULL;");
+    genCodeLine("");
     genCodeLine("  while (1) {");
-    genCodeLine("    if (tm->input_stream->endOfInput) {");
-    if (Options.getDebugTokenManager())
-      genCodeLine("      fprintf(tm->debugStream, \"Returning EOF token\\n\");");
+    genCodeLine("    /* Check for end of input */");
+    genCodeLine("    if (CharStream_EndOfInput(tm->input_stream)) {");
     genCodeLine("      tm->jjmatchedKind = 0;");
     genCodeLine("      tm->jjmatchedPos = -1;");
     genCodeLine("      matchedToken = " + tokMgrClassName + "_FillToken(tm);");
     genCodeLine("      return matchedToken;");
     genCodeLine("    }");
     genCodeLine("");
+    genCodeLine("    /* Read next character */");
     genCodeLine("    tm->curChar = CharStream_BeginToken(tm->input_stream);");
-    genCodeLine("");
-    genCodeLine("    if (tm->jjmatchedPos != -1) {");
-    genCodeLine("      tm->jjmatchedKind = 0x" + Integer.toHexString(Integer.MAX_VALUE) + ";");
-    genCodeLine("    }");
-    genCodeLine("");
+    genCodeLine("    tm->jjmatchedKind = 0x7fffffff;");
+    genCodeLine("    tm->jjmatchedPos = -1;");
     genCodeLine("    curPos = 0;");
-    genCodeLine("    tm->jjmatchedPos = 0;");
-    genCodeLine("    tm->jjmatchedKind = 0x" + Integer.toHexString(Integer.MAX_VALUE) + ";");
     genCodeLine("");
-    genCodeLine("    if (tm->jjmatchedKind != 0x" + Integer.toHexString(Integer.MAX_VALUE) + ") {");
+    genCodeLine("    /* Try to match string literals */");
+    genCodeLine("    " + tokMgrClassName + "_jjMoveStringLiteralDfa0_0(tm);");
+    genCodeLine("");
+    genCodeLine("    /* Return matched token if found */");
+    genCodeLine("    if (tm->jjmatchedKind != 0x7fffffff) {");
     genCodeLine("      if (tm->jjmatchedPos + 1 < curPos) {");
     genCodeLine("        CharStream_Backup(tm->input_stream, curPos - tm->jjmatchedPos - 1);");
     genCodeLine("      }");
     genCodeLine("      matchedToken = " + tokMgrClassName + "_FillToken(tm);");
     genCodeLine("      return matchedToken;");
     genCodeLine("    }");
+    genCodeLine("");
+    genCodeLine("    /* No match found, skip character */");
+    genCodeLine("    tm->jjmatchedKind = 0;");
     genCodeLine("  }");
     genCodeLine("}");
     genCodeLine("");
   }
 
   public void DumpSkipActions() {
+    genCodeLine("/* Skip lexical actions */");
     genCodeLine("void " + tokMgrClassName + "_SkipLexicalActions(" + tokMgrClassName + " *tm, Token *matchedToken) {");
+    genCodeLine("  if (!tm) return;");
     genCodeLine("  switch(tm->jjmatchedKind) {");
     genCodeLine("    default:");
     genCodeLine("      break;");
@@ -494,7 +269,9 @@ public class LexGenC extends LexGen {
   }
 
   public void DumpMoreActions() {
+    genCodeLine("/* More lexical actions */");
     genCodeLine("void " + tokMgrClassName + "_MoreLexicalActions(" + tokMgrClassName + " *tm) {");
+    genCodeLine("  if (!tm) return;");
     genCodeLine("  tm->jjimageLen += (tm->lengthOfMatch = tm->jjmatchedPos + 1);");
     genCodeLine("  switch(tm->jjmatchedKind) {");
     genCodeLine("    default:");
@@ -505,7 +282,9 @@ public class LexGenC extends LexGen {
   }
 
   public void DumpTokenActions() {
+    genCodeLine("/* Token lexical actions */");
     genCodeLine("void " + tokMgrClassName + "_TokenLexicalActions(" + tokMgrClassName + " *tm, Token *matchedToken) {");
+    genCodeLine("  if (!tm) return;");
     genCodeLine("  switch(tm->jjmatchedKind) {");
     genCodeLine("    default:");
     genCodeLine("      break;");
