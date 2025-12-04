@@ -16,3 +16,5 @@
    - `java -cp target/classes org.javacc.parser.Main -OUTPUT_LANGUAGE=c -OUTPUT_DIRECTORY=clean_test/Simple3 examples/SimpleExamples/Simple3.jj`
 3. 在 clean_test/Simple1、clean_test/Simple2、clean_test/Simple3 下的 main.c 中写了用来测试编译器的测试代码。进入 clean_test/Simple1、clean_test/Simple2、clean_test/Simple3 目录，使用 build.bat 调用 gcc 进行编译。
 4. 编译成功后，运行生成的 main.exe 文件进行测试。
+
+our_test 中存放了本地编生成好的编译器以及编译完成的测试用例。
